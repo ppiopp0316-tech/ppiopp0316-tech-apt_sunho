@@ -1,9 +1,9 @@
 {
   "source": "전국공인중개사사무소표준데이터",
   "url": "https://api.data.go.kr/openapi/tn_pubr_public_med_office_api",
-  "retrieved_at": "2026-11-30T08:49:16.990556+00:00",
-  "raw_rows": 76562,
-  "api_total_count": 76562,
+  "retrieved_at": "2026-12-01T16:24:52.046547+00:00",
+  "raw_rows": 76240,
+  "api_total_count": 76240,
   "columns": [
     "중개사무소명",
     "개설등록번호",
