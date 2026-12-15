@@ -11,35 +11,45 @@ import pandas as pd
 import streamlit as st
 
 FIELDS = {
-    '소재지': r'소재지|주소',
-    '면적': r'전용면적|공급면적|연면적|대지면적|㎡',
-    '가격': r'매매가|보증금|월세|전세가|거래금액|가격',
-    '거래형태': r'거래\s*형태|거래\s*유형',
+    '건물명': r'건물\s*명|단지\s*명',
+    '위치': r'위치|소재지|주소',
     '중개대상물 종류': r'중개대상물\s*종류|매물\s*종류',
-    '중개사무소 명칭': r'중개사무소|공인중개사사무소',
-    '등록번호': r'등록\s*번호',
-    '대표자': r'대표자|대표\s*공인중개사',
-    '연락처': r'0\d{1,2}[- ]?\d{3,4}[- ]?\d{4}',
-}
-BUILDING = {
-    '관리비': r'관리비', '층수': r'층수|해당층|총층',
-    '입주가능일': r'입주\s*가능|입주일', '사용승인일': r'사용\s*승인|준공일',
-    '방 수': r'방\s*수|방\s*/\s*욕실|방\s*\d', '욕실 수': r'욕실|화장실',
-    '주차': r'주차', '방향': r'방향|남향|북향|동향|서향',
+    '거래 형태': r'거래\s*형태|거래\s*유형',
+    '거래금액': r'매매가|보증금|월세|전세가|거래금액|가격|매매\s*[:：]?\s*\d',
+    '공급면적': r'공급\s*(?:/|／)?\s*(?:전용)?\s*면적',
+    '전용면적': r'전용\s*면적',
+    '해당층': r'해당\s*층',
+    '총층': r'총\s*층',
+    '입주 가능일': r'입주\s*가능|입주일',
+    '방향': r'방향',
+    '관리비': r'관리비',
+    '화장실 수': r'화장실\s*수|욕실\s*수',
+    '주차 가능 여부': r'주차\s*가능|주차\s*여부',
+    '총 주차 대수': r'총\s*주차\s*대수|주차\s*대수',
+    '행정기관 승인 일자': r'행정기관\s*승인|사용\s*승인|준공일',
+    '매물 특징': r'매물\s*특징',
 }
 
 def inspect_text(title, body):
-    text = title + '\n' + body
-    if not re.search(r'매매|전세|월세|임대|보증금', text):
+    if not re.search(r'매매|전세|월세|임대|보증금', title + '\n' + body):
         return '대상 확인 필요', '매물 광고 여부 확인'
-    fields = dict(FIELDS)
-    if re.search(r'아파트|오피스텔|빌라|주택', text):
-        fields.update(BUILDING)
-    missing = [k for k,v in fields.items() if not re.search(v, text)]
+    missing = [k for k,v in FIELDS.items() if not re.search(v, body)]
     issues = []
     match = re.search(r'거래\s*(?:형태|유형)\s*[:：]?\s*(매매|전세|월세)', body)
-    if match and match.group(1) == '매매' and re.search(r'월세', title):
-        issues.append('제목 월세 / 거래형태 매매 불일치')
+    if match:
+        kinds = set(re.findall(r'매매|전세|월세', title))
+        if len(kinds) == 1 and match.group(1) not in kinds:
+            issues.append('제목 / 거래형태 불일치 후보')
+    area = re.search(r'공급\s*[/／]\s*전용\s*면적\s*[:：]?\s*([\d.]+)\s*(?:㎡|m²|m2)?\s*[/／]\s*([\d.]+)', body)
+    if area:
+        try:
+            if float(area.group(2)) > float(area.group(1)):
+                issues.append('전용면적이 공급면적보다 큼')
+        except ValueError:
+            pass
+    floor = re.search(r'해당\s*층\s*[/／]\s*총\s*층\s*[:：]?\s*(\d+)\s*층?\s*[/／]\s*(\d+)', body)
+    if floor and int(floor.group(1)) > int(floor.group(2)):
+        issues.append('해당층이 총층보다 높음')
     if missing:
         issues.append('본문 미확인 항목: ' + ', '.join(missing))
     return ('오류 후보' if issues else '본문 확인 완료'), '; '.join(issues)
@@ -125,6 +135,6 @@ def render_blog_checker():
         st.dataframe(show, hide_index=True, column_config={'원문':st.column_config.LinkColumn('원문')})
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine='openpyxl') as writer:
-            safe = show.map(lambda x: "'" + x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x)
+            safe = show.applymap(lambda x: "'" + x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x)
             safe.to_excel(writer,index=False)
         st.download_button('엑셀 다운로드',buf.getvalue(),'blog_check.xlsx')
