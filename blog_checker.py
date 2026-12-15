@@ -114,6 +114,26 @@ def inspect_images(nodes):
 
 def render_blog_checker():
     st.title('🔎 블로그 광고 오류 검출')
+    with st.expander('네이버 부동산 원본 매물 조회 테스트'):
+        st.text_input('중개사무소 등록번호', '28185-2024-00136', key='reference_registration')
+        st.caption('시범업체: 위너스부동산 · 등록번호는 업체 식별용이며 자동 매물 조회를 보장하지 않습니다.')
+        article = st.text_input('네이버 매물번호', '2667553983', key='reference_article')
+        if st.button('네이버 부동산 접속 테스트'):
+            if not re.fullmatch(r'\d{5,15}', article.strip()):
+                st.error('숫자로 된 매물번호를 입력하세요.')
+            else:
+                target = 'https://fin.land.naver.com/articles/' + article.strip()
+                try:
+                    with requests.get(target, timeout=(5,15), allow_redirects=False, stream=True) as resp:
+                        st.write('HTTP 상태:', resp.status_code)
+                        if resp.status_code == 200:
+                            st.info('페이지 응답 성공. 실제 매물 상세정보 추출 및 업체 일치는 아직 검증되지 않았습니다.')
+                        else:
+                            st.warning('상세정보 수집 미확인. 접근 제한 또는 이동 응답일 수 있습니다.')
+                except requests.RequestException as exc:
+                    st.warning('접속 실패: ' + str(exc))
+                st.markdown('[브라우저에서 원본 매물 열기](' + target + ')')
+
     st.caption('공개 RSS 기반 본문 및 이미지 OCR 검사 · 법정 위반 확정 판정 아님')
     url = st.text_input('네이버 블로그 주소', 'https://blog.naver.com/jmy_0333')
     period = st.radio('검사 기간', ['RSS 전체 (최근 공개 목록)', '최근 30일', '최근 90일'], horizontal=True)
