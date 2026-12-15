@@ -5,4 +5,5 @@ openpyxl
 requests
 lxml
 html5lib
-
+easyocr
+Pillow
