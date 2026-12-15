@@ -39,19 +39,19 @@ def inspect_text(title, body):
     if match:
         kinds = set(re.findall(r'매매|전세|월세', title))
         if len(kinds) == 1 and match.group(1) not in kinds:
-            issues.append('제목 / 거래형태 불일치 후보')
+            issues.append('거래형태 불일치')
     area = re.search(r'공급\s*[/／]\s*전용\s*면적\s*[:：]?\s*([\d.]+)\s*(?:㎡|m²|m2)?\s*[/／]\s*([\d.]+)', body)
     if area:
         try:
             if float(area.group(2)) > float(area.group(1)):
-                issues.append('전용면적이 공급면적보다 큼')
+                issues.append('면적 오류')
         except ValueError:
             pass
     floor = re.search(r'해당\s*층\s*[/／]\s*총\s*층\s*[:：]?\s*(\d+)\s*층?\s*[/／]\s*(\d+)', body)
     if floor and int(floor.group(1)) > int(floor.group(2)):
-        issues.append('해당층이 총층보다 높음')
+        issues.append('층수 오류')
     if missing:
-        issues.append('본문 미확인 항목: ' + ', '.join(missing))
+        issues.append('누락 의심: ' + '·'.join(missing))
     return ('오류 후보' if issues else '본문 확인 완료'), '; '.join(issues)
 
 def get_public(url):
@@ -159,7 +159,7 @@ def render_blog_checker():
     st.warning('RSS는 전체 과거 글을 보장하지 않습니다. 이미지 OCR은 글당 최대 8장까지 검사하며 최초 실행은 모델 다운로드로 느릴 수 있습니다.')
     st.caption('서버 부하 방지를 위해 한 번에 최근 RSS 게시글 최대 10건을 검사합니다.')
     if st.button('검사 시작', type='primary'):
-        st.session_state.pop('blog_check_rows', None)
+        st.session_state.pop('blog_check_rows_v2', None)
         p = urlparse(url.strip())
         blog_id = p.path.strip('/')
         if p.scheme != 'https' or p.netloc not in ('blog.naver.com','m.blog.naver.com') or not re.fullmatch(r'[A-Za-z0-9_-]{1,50}', blog_id):
@@ -191,6 +191,8 @@ def render_blog_checker():
                     pass
             path = urlparse(link).path.strip('/').split('/')
             status, issue = '확인 필요', '본문 접근 불가'
+            done, failed = 0, 0
+            detail = ''
             if len(path)==2 and path[0]==blog_id and path[1].isdigit():
                 try:
                     doc = html.fromstring(get_public('https://m.blog.naver.com/' + blog_id + '/' + path[1]))
@@ -203,19 +205,27 @@ def render_blog_checker():
                     if len(combined.strip()) < 20:
                         raise ValueError('본문 및 이미지 텍스트 부족')
                     status, issue = inspect_text(title, combined)
-                    issue = (issue + '; ' if issue else '') + f'OCR 처리 {done}장'
+                    detail = f'OCR 처리 {done}장 / 미검사·불확실 {failed}장'
                     if failed:
                         status = '확인 필요'
-                        issue += f'; 미검사 또는 인식 불확실 {failed}장'
+                        issue = (issue + ' / ' if issue else '') + '이미지 확인 필요'
                     if status == '본문 확인 완료':
                         status = '본문·이미지 확인 완료'
                 except Exception as e:
-                    issue = '본문 미검사: ' + str(e)
+                    issue = '본문 확인 필요'
+                    detail = str(e)
                 time.sleep(1)
-            rows.append({'게시글':title,'게시일':published,'상태':status,'검토사항':issue,'원문':link})
+            try:
+                dt = parsedate_to_datetime(published)
+                if dt.tzinfo is None:
+                    raise ValueError('시간대 미확인')
+                published = dt.astimezone(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M')
+            except Exception:
+                published = '게시일 확인 필요'
+            rows.append({'게시글':title,'게시일(KST)':published,'상태':status,'검토사항':issue or '특이사항 없음','원문':link,'검사 상세':detail})
             progress.progress((i+1)/min(len(items),10))
-        st.session_state['blog_check_rows'] = rows
-    rows = st.session_state.get('blog_check_rows')
+        st.session_state['blog_check_rows_v2'] = rows
+    rows = st.session_state.get('blog_check_rows_v2')
     if rows is not None:
         df = pd.DataFrame(rows)
         if df.empty:
@@ -227,7 +237,9 @@ def render_blog_checker():
         c.metric('추가 확인',int(df['상태'].str.contains('확인 필요').sum()))
         only = st.checkbox('확인 완료 제외', True)
         show = df[df['상태']!='본문·이미지 확인 완료'] if only else df
-        st.dataframe(show, hide_index=True, column_config={'원문':st.column_config.LinkColumn('원문')})
+        st.dataframe(show.drop(columns=['검사 상세']), hide_index=True, column_config={'원문':st.column_config.LinkColumn('원문'), '검토사항':st.column_config.TextColumn('검토사항', width='large')})
+        with st.expander('검사 상세 정보'):
+            st.dataframe(show[['게시글','검사 상세']], hide_index=True)
         try:
             safe = show.copy()
             for col in safe.columns:
