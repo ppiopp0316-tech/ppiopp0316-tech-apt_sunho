@@ -114,6 +114,44 @@ def inspect_images(nodes):
 
 def render_blog_checker():
     st.title('🔎 블로그 광고 오류 검출')
+    from ad_review_rules import review
+    st.caption('애드플래닝 내부 작성 기준 · 법정 필수사항 확정 판정 아님')
+    kind = st.selectbox('매물 유형', ['자동','주거','비주거'], key='ad_review_kind')
+    with st.expander('게시 전 원고·이미지 검사'):
+        draft_title = st.text_input('광고 제목', key='draft_title')
+        draft = st.text_area('광고 원고', key='draft_body')
+        uploads = st.file_uploader('매물 정보표 이미지', type=['png','jpg','jpeg','webp'], accept_multiple_files=True)
+        if st.button('게시 전 검사'):
+            from PIL import Image
+            import numpy as np
+            texts = [draft]
+            incomplete = len(uploads)>8
+            for f in uploads[:8]:
+                try:
+                    if f.size>8_000_000:
+                        raise ValueError('이미지 크기 초과')
+                    with Image.open(f) as im:
+                        if im.width*im.height>20_000_000:
+                            raise ValueError('해상도 초과')
+                        im.thumbnail((2000,2000))
+                        result = get_ocr_reader().readtext(np.asarray(im.convert('RGB')), detail=1)
+                    texts.append('\n'.join(x[1] for x in result if x[2]>=0.35))
+                    incomplete |= not result or any(x[2]<0.35 for x in result)
+                except Exception:
+                    incomplete = True
+            rows, issues, missing, detected = review(draft_title, '\n'.join(texts), kind, incomplete)
+            st.session_state['draft_review_v1'] = (rows,issues,missing,detected,incomplete)
+        if 'draft_review_v1' in st.session_state:
+            rows,issues,missing,detected,incomplete = st.session_state['draft_review_v1']
+            st.caption('매물 유형: '+detected)
+            if issues:
+                st.error(' / '.join(issues))
+            if incomplete:
+                st.warning('이미지 인식 불완전: 누락 확정 불가')
+            if missing:
+                st.warning(('확인 필요: ' if incomplete else '누락 의심: ')+'·'.join(missing))
+            st.dataframe(pd.DataFrame(rows),hide_index=True)
+
     with st.expander('네이버 부동산 원본 매물 조회 테스트'):
         st.text_input('중개사무소 등록번호', '28185-2024-00136', key='reference_registration')
         st.caption('시범업체: 위너스부동산 · 등록번호는 업체 식별용이며 자동 매물 조회를 보장하지 않습니다.')
@@ -159,7 +197,7 @@ def render_blog_checker():
     st.warning('RSS는 전체 과거 글을 보장하지 않습니다. 이미지 OCR은 글당 최대 8장까지 검사하며 최초 실행은 모델 다운로드로 느릴 수 있습니다.')
     st.caption('서버 부하 방지를 위해 한 번에 최근 RSS 게시글 최대 10건을 검사합니다.')
     if st.button('검사 시작', type='primary'):
-        st.session_state.pop('blog_check_rows_v2', None)
+        st.session_state.pop('blog_check_rows_v3', None)
         p = urlparse(url.strip())
         blog_id = p.path.strip('/')
         if p.scheme != 'https' or p.netloc not in ('blog.naver.com','m.blog.naver.com') or not re.fullmatch(r'[A-Za-z0-9_-]{1,50}', blog_id):
@@ -204,10 +242,13 @@ def render_blog_checker():
                     combined = body + '\n' + image_text
                     if len(combined.strip()) < 20:
                         raise ValueError('본문 및 이미지 텍스트 부족')
-                    status, issue = inspect_text(title, combined)
+                    checks, errors, missing, detected = review(title, combined, kind, bool(failed))
+                    status = '오류 후보' if errors or (missing and not failed) else '확인 필요' if failed or detected == '미확정' else '본문 확인 완료'
+                    issue = ' / '.join(errors + ([('확인 필요: ' if failed else '누락 의심: ')+'·'.join(missing)] if missing else []))
                     detail = f'OCR 처리 {done}장 / 미검사·불확실 {failed}장'
                     if failed:
-                        status = '확인 필요'
+                        if status != '오류 후보':
+                            status = '확인 필요'
                         issue = (issue + ' / ' if issue else '') + '이미지 확인 필요'
                     if status == '본문 확인 완료':
                         status = '본문·이미지 확인 완료'
@@ -224,8 +265,8 @@ def render_blog_checker():
                 published = '게시일 확인 필요'
             rows.append({'게시글':title,'게시일(KST)':published,'상태':status,'검토사항':issue or '특이사항 없음','원문':link,'검사 상세':detail})
             progress.progress((i+1)/min(len(items),10))
-        st.session_state['blog_check_rows_v2'] = rows
-    rows = st.session_state.get('blog_check_rows_v2')
+        st.session_state['blog_check_rows_v3'] = rows
+    rows = st.session_state.get('blog_check_rows_v3')
     if rows is not None:
         df = pd.DataFrame(rows)
         if df.empty:
