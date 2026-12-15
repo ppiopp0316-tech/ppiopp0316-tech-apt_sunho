@@ -211,6 +211,8 @@ def render_blog_checker():
         st.caption('공개 화면만 조회합니다. 인증 또는 접근 제한이 나타나면 중단합니다.')
         mode = st.radio('조회 대상', ['개별 매물','중개업체 지도 URL','네이버 부동산 메인','기존 네이버 부동산'], key='browser_target_mode')
         office_url = st.text_input('중개업체 지도 URL', 'https://fin.land.naver.com/map?center=3z2BgB-2AErDo&zoom=14&tradeTypes=A1&realEstateTypes=A01-A04-B01&showRealtors=true&layer=NobwRAlgJmBcYCcCmBDANgFwPYIPpSQxQjTABowAHFBFAWwGc5xl1sEBJGeARgHUGAKwAMAUQAcAaQBqAYTABfCg1QIAxgAsACjXpNY4NVjqU0SAB4A5AK50ARkgRweAJgDsPAMwBWCjQwQamYAKrQEwQCelEj6YACCPIoUyBjWCAB2KHZmcBgI1kgKALpAA', key='browser_office_url')
+        office_name = st.text_input('검색할 중개사무소 상호', '위너스부동산공인중개사사무소', key='browser_search_office')
+        search_office = st.checkbox('메인 화면에서 중개사무소 검색', value=False)
         if st.button('브라우저 조회 실행'):
             if mode == '개별 매물' and not re.fullmatch(r'\d{5,15}', article.strip()):
                 st.error('매물번호를 확인하세요.')
@@ -246,6 +248,29 @@ def render_blog_checker():
                                     st.image(page.screenshot(timeout=10000), caption='실제 브라우저 화면')
                                     st.write('중개업체명 확인:', '위너스부동산' in body)
                                     st.write('화면 텍스트 일부:', body[:1200])
+                                if search_office and mode in ('네이버 부동산 메인','기존 네이버 부동산') and office_name.strip() and not re.search(r'접근이 제한|비정상적인 접근|자동입력 방지|페이지를 찾을 수 없습니다', body):
+                                    candidates = page.locator('input:visible:not([type=hidden]):not([type=password])')
+                                    found = None
+                                    for idx in range(min(candidates.count(),30)):
+                                        field = candidates.nth(idx)
+                                        hint = ' '.join(field.get_attribute(k) or '' for k in ('placeholder','aria-label','title','name'))
+                                        if re.search(r'검색|단지|주소|search',hint,re.I):
+                                            found = field
+                                            break
+                                    if found is None:
+                                        st.warning('검색 입력창을 찾지 못했습니다.')
+                                    else:
+                                        found.fill(office_name.strip()[:100], timeout=5000)
+                                        found.press('Enter', timeout=5000)
+                                        page.wait_for_timeout(4000)
+                                        body = page.locator('body').inner_text(timeout=10000)
+                                        if re.search(r'접근이 제한|비정상적인 접근|자동입력 방지|로봇이 아닙니다',body):
+                                            st.warning('접근 제한: 검색 중단')
+                                        else:
+                                            st.image(page.screenshot(timeout=10000), caption='검색 결과 화면')
+                                            st.write('검색 후 주소:',page.url)
+                                            st.write('검색 결과 텍스트:',body[:2000])
+                                            st.caption('검색어 표시만으로 업체 매물 목록 확인을 의미하지 않습니다.')
                                 keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
                                 st.write('발견 항목:', ', '.join(k for k in keys if k in body) or '없음')
                                 st.write('매물번호 확인:', article.strip() in body)
