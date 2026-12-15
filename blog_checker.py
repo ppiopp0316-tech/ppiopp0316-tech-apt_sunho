@@ -205,6 +205,41 @@ def render_blog_checker():
                     st.warning('접속 실패: ' + str(exc))
                 st.markdown('[브라우저에서 원본 매물 열기](' + target + ')')
 
+    with st.expander('네이버 부동산 브라우저 조회 테스트'):
+        st.caption('공개 화면만 조회합니다. 인증 또는 접근 제한이 나타나면 중단합니다.')
+        if st.button('브라우저 조회 실행'):
+            if not re.fullmatch(r'\d{5,15}', article.strip()):
+                st.error('매물번호를 확인하세요.')
+            else:
+                try:
+                    from playwright.sync_api import sync_playwright
+                    import shutil
+                    with sync_playwright() as pw:
+                        executable = shutil.which('chromium') or shutil.which('chromium-browser')
+                        options = {'headless': True}
+                        if executable:
+                            options['executable_path'] = executable
+                        browser = pw.chromium.launch(**options)
+                        try:
+                            page = browser.new_page()
+                            response = page.goto('https://fin.land.naver.com/articles/'+article.strip(), wait_until='domcontentloaded', timeout=25000)
+                            st.write('HTTP:', response.status if response else '미확인')
+                            if response and response.status in (401,403,429):
+                                st.warning('접근 제한: 조회 중단')
+                            elif urlparse(page.url).hostname not in ('fin.land.naver.com','land.naver.com','new.land.naver.com','m.land.naver.com'):
+                                st.warning('외부 또는 인증 페이지: 조회 중단')
+                            else:
+                                page.wait_for_timeout(3000)
+                                body = page.locator('body').inner_text(timeout=10000)
+                                keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
+                                st.write('발견 항목:', ', '.join(k for k in keys if k in body) or '없음')
+                                st.write('매물번호 확인:', article.strip() in body)
+                                st.caption('항목 발견만으로 동일 매물 확인 또는 자동 대조 성공을 의미하지 않습니다.')
+                        finally:
+                            browser.close()
+                except Exception as exc:
+                    st.warning('브라우저 조회 실패: '+str(exc)[:500])
+
     st.caption('공개 RSS 기반 본문 및 이미지 OCR 검사 · 법정 위반 확정 판정 아님')
     url = st.text_input('네이버 블로그 주소', 'https://blog.naver.com/jmy_0333')
     period = st.radio('검사 기간', ['RSS 전체 (최근 공개 목록)', '최근 30일', '최근 90일'], horizontal=True)
