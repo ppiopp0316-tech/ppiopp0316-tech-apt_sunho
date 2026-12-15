@@ -124,12 +124,31 @@ def render_blog_checker():
             else:
                 target = 'https://fin.land.naver.com/articles/' + article.strip()
                 try:
-                    with requests.get(target, timeout=(5,15), allow_redirects=False, stream=True) as resp:
-                        st.write('HTTP 상태:', resp.status_code)
-                        if resp.status_code == 200:
-                            st.info('페이지 응답 성공. 실제 매물 상세정보 추출 및 업체 일치는 아직 검증되지 않았습니다.')
-                        else:
-                            st.warning('상세정보 수집 미확인. 접근 제한 또는 이동 응답일 수 있습니다.')
+                    from urllib.parse import urljoin, urlsplit
+                    current = target
+                    for hop in range(5):
+                        with requests.get(current, timeout=(5,15), allow_redirects=False, stream=True) as resp:
+                            st.write(f'응답 {hop+1}: HTTP {resp.status_code}')
+                            if resp.status_code in (301,302,303,307,308):
+                                location = resp.headers.get('Location')
+                                if not location:
+                                    st.warning('이동 주소 없음')
+                                    break
+                                dest = urljoin(current, location)
+                                parsed = urlsplit(dest)
+                                st.write('이동 대상:', parsed.hostname, parsed.path)
+                                if parsed.scheme != 'https' or parsed.netloc not in ('fin.land.naver.com','land.naver.com','new.land.naver.com','m.land.naver.com'):
+                                    st.warning('외부 또는 인증 페이지 이동: 자동 조회 중단')
+                                    break
+                                current = dest
+                                continue
+                            if resp.status_code == 200:
+                                st.info('최종 페이지 응답 성공. 매물 상세정보 추출은 아직 미검증입니다.')
+                            else:
+                                st.warning('최종 페이지 접근 실패 또는 제한')
+                            break
+                    else:
+                        st.warning('주소 이동 횟수 초과')
                 except requests.RequestException as exc:
                     st.warning('접속 실패: ' + str(exc))
                 st.markdown('[브라우저에서 원본 매물 열기](' + target + ')')
