@@ -228,8 +228,12 @@ def render_blog_checker():
         only = st.checkbox('확인 완료 제외', True)
         show = df[df['상태']!='본문·이미지 확인 완료'] if only else df
         st.dataframe(show, hide_index=True, column_config={'원문':st.column_config.LinkColumn('원문')})
-        buf = io.BytesIO()
-        with pd.ExcelWriter(buf, engine='openpyxl') as writer:
-            safe = show.applymap(lambda x: "'" + x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x)
-            safe.to_excel(writer,index=False)
-        st.download_button('엑셀 다운로드',buf.getvalue(),'blog_check.xlsx')
+        try:
+            safe = show.copy()
+            for col in safe.columns:
+                safe[col] = safe[col].map(lambda x: "'" + x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x)
+            buf = io.BytesIO()
+            safe.to_excel(buf, engine='openpyxl', index=False)
+            st.download_button('엑셀 다운로드',buf.getvalue(),'blog_check.xlsx')
+        except Exception:
+            st.warning('엑셀 생성 실패. 검사 결과는 위 표에서 확인할 수 있습니다.')
