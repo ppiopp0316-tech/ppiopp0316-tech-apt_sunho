@@ -190,6 +190,8 @@ def render_blog_checker():
                                 raw = bytes(data[:5_000_000]).decode(resp.encoding or 'utf-8', errors='replace')
                                 doc = html.fromstring(raw)
                                 visible = ' '.join(doc.xpath('//body//text()[not(ancestor::script) and not(ancestor::style)]'))
+                                if '페이지를 찾을 수 없습니다' in body:
+                                    st.warning('페이지 오류 화면: HTTP 200이어도 정상 조회가 아닙니다.')
                                 keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
                                 st.write('매물번호 포함 여부(HTML):', article.strip() in raw)
                                 st.write('화면 텍스트에서 발견된 항목:', ', '.join(k for k in keys if k in visible) or '없음')
@@ -207,16 +209,16 @@ def render_blog_checker():
 
     with st.expander('네이버 부동산 브라우저 조회 테스트'):
         st.caption('공개 화면만 조회합니다. 인증 또는 접근 제한이 나타나면 중단합니다.')
-        mode = st.radio('조회 대상', ['개별 매물','중개업체 지도 URL'], key='browser_target_mode')
+        mode = st.radio('조회 대상', ['개별 매물','중개업체 지도 URL','네이버 부동산 메인','기존 네이버 부동산'], key='browser_target_mode')
         office_url = st.text_input('중개업체 지도 URL', 'https://fin.land.naver.com/map?center=3z2BgB-2AErDo&zoom=14&tradeTypes=A1&realEstateTypes=A01-A04-B01&showRealtors=true&layer=NobwRAlgJmBcYCcCmBDANgFwPYIPpSQxQjTABowAHFBFAWwGc5xl1sEBJGeARgHUGAKwAMAUQAcAaQBqAYTABfCg1QIAxgAsACjXpNY4NVjqU0SAB4A5AK50ARkgRweAJgDsPAMwBWCjQwQamYAKrQEwQCelEj6YACCPIoUyBjWCAB2KHZmcBgI1kgKALpAA', key='browser_office_url')
         if st.button('브라우저 조회 실행'):
             if mode == '개별 매물' and not re.fullmatch(r'\d{5,15}', article.strip()):
                 st.error('매물번호를 확인하세요.')
             else:
                 try:
-                    target = 'https://fin.land.naver.com/articles/'+article.strip() if mode == '개별 매물' else office_url.strip()
+                    target = 'https://fin.land.naver.com/articles/'+article.strip() if mode == '개별 매물' else office_url.strip() if mode == '중개업체 지도 URL' else 'https://fin.land.naver.com/' if mode == '네이버 부동산 메인' else 'https://land.naver.com/'
                     parsed = urlparse(target)
-                    if parsed.scheme != 'https' or parsed.netloc != 'fin.land.naver.com' or not (parsed.path == '/map' or re.fullmatch(r'/articles/\d{5,15}', parsed.path)):
+                    if parsed.scheme != 'https' or parsed.netloc not in ('fin.land.naver.com','land.naver.com') or not (parsed.path in ('/','/map') or re.fullmatch(r'/articles/\d{5,15}', parsed.path)):
                         raise ValueError('네이버 부동산 공개 지도 또는 매물 주소만 허용됩니다.')
                     from playwright.sync_api import sync_playwright
                     import shutil
