@@ -181,7 +181,21 @@ def render_blog_checker():
                                 current = dest
                                 continue
                             if resp.status_code == 200:
-                                st.info('최종 페이지 응답 성공. 매물 상세정보 추출은 아직 미검증입니다.')
+                                st.info('최종 페이지 응답 성공')
+                                data = bytearray()
+                                for chunk in resp.iter_content(65536):
+                                    data.extend(chunk)
+                                    if len(data)>5_000_000:
+                                        break
+                                raw = bytes(data[:5_000_000]).decode(resp.encoding or 'utf-8', errors='replace')
+                                doc = html.fromstring(raw)
+                                visible = ' '.join(doc.xpath('//body//text()[not(ancestor::script) and not(ancestor::style)]'))
+                                keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
+                                st.write('매물번호 포함 여부(HTML):', article.strip() in raw)
+                                st.write('화면 텍스트에서 발견된 항목:', ', '.join(k for k in keys if k in visible) or '없음')
+                                st.write('응답 크기:', len(data), 'bytes')
+                                st.write('페이지 제목:', doc.xpath('string(//title)')[:150])
+                                st.caption('항목명이나 매물번호가 있어도 실제 매물값 추출 성공을 의미하지 않습니다.')
                             else:
                                 st.warning('최종 페이지 접근 실패 또는 제한')
                             break
