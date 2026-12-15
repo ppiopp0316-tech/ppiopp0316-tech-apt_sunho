@@ -910,7 +910,7 @@ def main():
     configure_page()
     with st.sidebar:
         st.header('📂 전국입주 DB')
-        page = st.radio('메뉴', ['🏠 홈', '🏢 아파트 입주 DB', '🏘️ 신규 부동산 DB', '🏭 지식산업센터 DB', '📒 애드플래닝 관리업체'], key='main_page')
+        page = st.radio('메뉴', ['🏠 홈', '🏢 아파트 입주 DB', '🏘️ 신규 부동산 DB', '🏭 지식산업센터 DB', '📒 애드플래닝 관리업체', '🔎 블로그 광고 오류 검출'], key='main_page')
         st.divider()
 
     if page == '🏠 홈':
@@ -928,6 +928,9 @@ def main():
         render_broker_db()
     elif page == '🏭 지식산업센터 DB':
         render_kic_db()
+    elif page == '🔎 블로그 광고 오류 검출':
+        from blog_checker import render_blog_checker
+        render_blog_checker()
     else:
         render_managed_offices()
 
