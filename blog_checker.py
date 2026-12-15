@@ -280,6 +280,45 @@ def render_blog_checker():
                 except Exception as exc:
                     st.warning('브라우저 조회 실패: '+str(exc)[:500])
 
+    with st.expander('PC 브라우저 원본 매물 대조'):
+        st.caption('네이버에서 열어 본 동일 매물의 상세정보를 직접 선택·복사하여 붙여넣으세요. 자동 수집은 하지 않습니다.')
+        reference = st.text_area('네이버 부동산 원본 상세정보', key='pc_reference')
+        ad = st.text_area('블로그 매물 정보표 텍스트', key='pc_ad')
+        same = st.checkbox('매물번호 또는 동·호수 등으로 동일 매물임을 직접 확인했습니다.', key='pc_same')
+        if st.button('원본과 광고 비교', disabled=not same):
+            import unicodedata
+            def extract_fields(raw):
+                raw = unicodedata.normalize('NFKC', raw)
+                out = {}
+                patterns = {
+                    '공급면적': r'공급\s*면적\s*[:：]?\s*(\d+(?:\.\d+)?)',
+                    '전용면적': r'전용\s*면적\s*[:：]?\s*(\d+(?:\.\d+)?)',
+                    '총층': r'해당\s*층\s*/\s*총\s*층\s*[:：]?\s*[^\n/]{1,30}/\s*(\d+)',
+                    '방 수': r'방\s*수\s*/\s*(?:욕실\s*수|욕실수)\s*[:：]?\s*(\d+)\s*/',
+                    '욕실 수': r'방\s*수\s*/\s*(?:욕실\s*수|욕실수)\s*[:：]?\s*\d+\s*/\s*(\d+)',
+                    '방향': r'(?:방향|(?<![가-힣])향)\s*[:：]?\s*(?:\([^)]*\)\s*)?((?:남서|남동|북서|북동|동|서|남|북)향)',
+                    '입주가능일': r'입주\s*가능일\s*[:：]?\s*(즉시\s*입주|협의)',
+                    '거래형태': r'거래\s*형태\s*[:：]?\s*(매매|전세|월세)',
+                }
+                for k,p in patterns.items():
+                    m=re.search(p,raw)
+                    if m:
+                        out[k]=re.sub(r'\s+','',m.group(1))
+                return out
+            left,right=extract_fields(reference),extract_fields(ad)
+            result=[]
+            for k in dict.fromkeys(list(left)+list(right)):
+                a,b=left.get(k,''),right.get(k,'')
+                equal=a==b
+                if a and b and k in ('공급면적','전용면적'):
+                    equal=float(a)==float(b)
+                result.append({'항목':k,'네이버 부동산':a,'블로그':b,'결과':'확인 필요' if not a or not b else '일치' if equal else '불일치'})
+            if result:
+                st.dataframe(pd.DataFrame(result),hide_index=True)
+            else:
+                st.warning('비교 가능한 값을 찾지 못했습니다.')
+            st.caption('초기 비교 기능: 가격·관리비 등 미지원 항목은 별도 검토가 필요합니다.')
+
     st.caption('공개 RSS 기반 본문 및 이미지 OCR 검사 · 법정 위반 확정 판정 아님')
     url = st.text_input('네이버 블로그 주소', 'https://blog.naver.com/jmy_0333')
     period = st.radio('검사 기간', ['RSS 전체 (최근 공개 목록)', '최근 30일', '최근 90일'], horizontal=True)
