@@ -207,11 +207,17 @@ def render_blog_checker():
 
     with st.expander('네이버 부동산 브라우저 조회 테스트'):
         st.caption('공개 화면만 조회합니다. 인증 또는 접근 제한이 나타나면 중단합니다.')
+        mode = st.radio('조회 대상', ['개별 매물','중개업체 지도 URL'], key='browser_target_mode')
+        office_url = st.text_input('중개업체 지도 URL', 'https://fin.land.naver.com/map?center=3z2BgB-2AErDo&zoom=14&tradeTypes=A1&realEstateTypes=A01-A04-B01&showRealtors=true&layer=NobwRAlgJmBcYCcCmBDANgFwPYIPpSQxQjTABowAHFBFAWwGc5xl1sEBJGeARgHUGAKwAMAUQAcAaQBqAYTABfCg1QIAxgAsACjXpNY4NVjqU0SAB4A5AK50ARkgRweAJgDsPAMwBWCjQwQamYAKrQEwQCelEj6YACCPIoUyBjWCAB2KHZmcBgI1kgKALpAA', key='browser_office_url')
         if st.button('브라우저 조회 실행'):
-            if not re.fullmatch(r'\d{5,15}', article.strip()):
+            if mode == '개별 매물' and not re.fullmatch(r'\d{5,15}', article.strip()):
                 st.error('매물번호를 확인하세요.')
             else:
                 try:
+                    target = 'https://fin.land.naver.com/articles/'+article.strip() if mode == '개별 매물' else office_url.strip()
+                    parsed = urlparse(target)
+                    if parsed.scheme != 'https' or parsed.netloc != 'fin.land.naver.com' or not (parsed.path == '/map' or re.fullmatch(r'/articles/\d{5,15}', parsed.path)):
+                        raise ValueError('네이버 부동산 공개 지도 또는 매물 주소만 허용됩니다.')
                     from playwright.sync_api import sync_playwright
                     import shutil
                     with sync_playwright() as pw:
@@ -221,16 +227,23 @@ def render_blog_checker():
                             options['executable_path'] = executable
                         browser = pw.chromium.launch(**options)
                         try:
-                            page = browser.new_page()
-                            response = page.goto('https://fin.land.naver.com/articles/'+article.strip(), wait_until='domcontentloaded', timeout=25000)
+                            page = browser.new_page(viewport={'width': 1280, 'height': 800})
+                            response = page.goto(target, wait_until='domcontentloaded', timeout=25000)
+                            st.write('최종 주소:', page.url)
                             st.write('HTTP:', response.status if response else '미확인')
                             if response and response.status in (401,403,429):
                                 st.warning('접근 제한: 조회 중단')
                             elif urlparse(page.url).hostname not in ('fin.land.naver.com','land.naver.com','new.land.naver.com','m.land.naver.com'):
                                 st.warning('외부 또는 인증 페이지: 조회 중단')
                             else:
-                                page.wait_for_timeout(3000)
+                                page.wait_for_timeout(5000)
                                 body = page.locator('body').inner_text(timeout=10000)
+                                if re.search(r'접근이 제한|비정상적인 접근|자동입력 방지|로봇이 아닙니다|접근 권한이 없', body):
+                                    st.warning('접근 제한 안내 감지: 조회 중단')
+                                else:
+                                    st.image(page.screenshot(timeout=10000), caption='실제 브라우저 화면')
+                                    st.write('중개업체명 확인:', '위너스부동산' in body)
+                                    st.write('화면 텍스트 일부:', body[:1200])
                                 keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
                                 st.write('발견 항목:', ', '.join(k for k in keys if k in body) or '없음')
                                 st.write('매물번호 확인:', article.strip() in body)
