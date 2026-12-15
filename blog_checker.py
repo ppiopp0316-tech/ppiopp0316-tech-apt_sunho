@@ -62,12 +62,63 @@ def get_public(url):
         raise ValueError('응답 크기 초과')
     return r.content
 
+@st.cache_resource
+def get_ocr_reader():
+    import easyocr
+    return easyocr.Reader(['ko', 'en'], gpu=False, verbose=False)
+
+def inspect_images(nodes):
+    from urllib.parse import urlsplit
+    from PIL import Image
+    import numpy as np
+    images = nodes.xpath('.//img')
+    urls = []
+    failed = 0
+    for img in images:
+        src = img.get('data-src') or img.get('data-lazy-src') or img.get('src') or ''
+        if src.startswith('//'):
+            src = 'https:' + src
+        p = urlsplit(src)
+        if p.scheme != 'https' or p.netloc not in ('postfiles.pstatic.net','blogfiles.pstatic.net','mblogthumb-phinf.pstatic.net','blogthumb.pstatic.net','post-phinf.pstatic.net'):
+            failed += 1
+            continue
+        if src not in urls:
+            urls.append(src)
+    texts = []
+    done = 0
+    failed += max(0, len(urls)-8)
+    for src in urls[:8]:
+        try:
+            with requests.get(src, timeout=(5,15), allow_redirects=False, stream=True) as response:
+                response.raise_for_status()
+                if response.status_code != 200:
+                    raise ValueError('이미지 접근 제한')
+                data = bytearray()
+                for chunk in response.iter_content(65536):
+                    data.extend(chunk)
+                    if len(data)>8_000_000:
+                        raise ValueError('이미지 크기 초과')
+            with Image.open(io.BytesIO(data)) as im:
+                if im.width*im.height > 20_000_000:
+                    raise ValueError('이미지 해상도 초과')
+                im.thumbnail((1600,1600))
+                arr = np.asarray(im.convert('RGB'))
+            result = get_ocr_reader().readtext(arr, detail=1, paragraph=False)
+            texts.append('\n'.join(str(x[1]) for x in result if x[2]>=0.35))
+            if not result or any(x[2]<0.35 for x in result):
+                failed += 1
+            done += 1
+        except Exception:
+            failed += 1
+    return '\n'.join(texts), done, failed
+
 def render_blog_checker():
     st.title('🔎 블로그 광고 오류 검출')
-    st.caption('공개 RSS 기반 1차 본문 검사 · 법정 위반 확정 판정 아님')
+    st.caption('공개 RSS 기반 본문 및 이미지 OCR 검사 · 법정 위반 확정 판정 아님')
     url = st.text_input('네이버 블로그 주소', 'https://blog.naver.com/jmy_0333')
     period = st.radio('검사 기간', ['RSS 전체 (최근 공개 목록)', '최근 30일', '최근 90일'], horizontal=True)
-    st.warning('RSS는 전체 과거 글을 보장하지 않습니다. 이미지 OCR은 아직 연결되지 않아 이미지 속 항목은 확인 필요로 분류합니다.')
+    st.warning('RSS는 전체 과거 글을 보장하지 않습니다. 이미지 OCR은 글당 최대 8장까지 검사하며 최초 실행은 모델 다운로드로 느릴 수 있습니다.')
+    st.caption('서버 부하 방지를 위해 한 번에 최근 RSS 게시글 최대 10건을 검사합니다.')
     if st.button('검사 시작', type='primary'):
         st.session_state.pop('blog_check_rows', None)
         p = urlparse(url.strip())
@@ -86,7 +137,7 @@ def render_blog_checker():
             st.warning('RSS에서 게시글을 확인하지 못했습니다.')
             return
         progress = st.progress(0)
-        for i, item in enumerate(items[:100]):
+        for i, item in enumerate(items[:10]):
             title = item.findtext('title', '')
             link = item.findtext('link', '')
             published = item.findtext('pubDate', '')
@@ -108,17 +159,22 @@ def render_blog_checker():
                     if not nodes:
                         raise ValueError('본문 영역 미확인')
                     body = '\n'.join(nodes[0].xpath('.//text()'))
-                    if len(body.strip()) < 20:
-                        raise ValueError('본문 텍스트 부족')
-                    status, issue = inspect_text(title, body)
-                    if nodes[0].xpath('.//img'):
-                        status = '확인 필요' if status == '본문 확인 완료' else status
-                        issue = (issue + '; ' if issue else '') + '이미지 미검사 (OCR 필요)'
+                    image_text, done, failed = inspect_images(nodes[0])
+                    combined = body + '\n' + image_text
+                    if len(combined.strip()) < 20:
+                        raise ValueError('본문 및 이미지 텍스트 부족')
+                    status, issue = inspect_text(title, combined)
+                    issue = (issue + '; ' if issue else '') + f'OCR 처리 {done}장'
+                    if failed:
+                        status = '확인 필요'
+                        issue += f'; 미검사 또는 인식 불확실 {failed}장'
+                    if status == '본문 확인 완료':
+                        status = '본문·이미지 확인 완료'
                 except Exception as e:
                     issue = '본문 미검사: ' + str(e)
                 time.sleep(1)
             rows.append({'게시글':title,'게시일':published,'상태':status,'검토사항':issue,'원문':link})
-            progress.progress((i+1)/min(len(items),100))
+            progress.progress((i+1)/min(len(items),10))
         st.session_state['blog_check_rows'] = rows
     rows = st.session_state.get('blog_check_rows')
     if rows is not None:
@@ -130,8 +186,8 @@ def render_blog_checker():
         a.metric('확인 목록',len(df))
         b.metric('오류 후보',int((df['상태']=='오류 후보').sum()))
         c.metric('추가 확인',int(df['상태'].str.contains('확인 필요').sum()))
-        only = st.checkbox('본문 확인 완료 제외', True)
-        show = df[df['상태']!='본문 확인 완료'] if only else df
+        only = st.checkbox('확인 완료 제외', True)
+        show = df[df['상태']!='본문·이미지 확인 완료'] if only else df
         st.dataframe(show, hide_index=True, column_config={'원문':st.column_config.LinkColumn('원문')})
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine='openpyxl') as writer:
