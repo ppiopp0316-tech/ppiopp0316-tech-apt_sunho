@@ -23,277 +23,229 @@ def configure_page():
     @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
     :root{
-      --bg:#070708;
-      --panel:#101113;
-      --panel2:#151619;
-      --line:#2A2C31;
-      --line2:#3A3D44;
-      --text:#F7F7F5;
-      --muted:#A7ABB3;
-      --soft:#D7DAE0;
-      --accent:#E8E8E5;
+      --bg:#050505;
+      --panel:#0A0A0A;
+      --panel2:#0D0D0D;
+      --line:#242424;
+      --line2:#353535;
+      --text:#FFFFFF;
+      --muted:#A0A0A0;
+      --soft:#D8D8D8;
     }
 
     html, body, [class*="css"]{font-family:'IBM Plex Sans KR',sans-serif;}
-    .stApp{
-      background:
-        radial-gradient(circle at 90% -10%, rgba(255,255,255,.055), transparent 28rem),
-        linear-gradient(180deg,#080809 0%,#050506 100%);
-      color:var(--text);
-    }
-    .block-container{padding-top:1.45rem;padding-bottom:2.8rem;max-width:1400px;}
-    .stApp h1{font-size:34px!important;font-weight:700!important;letter-spacing:-1px;color:var(--text)!important;}
-    .stApp h2,.stApp h3{font-weight:700!important;letter-spacing:-.5px;color:var(--text)!important;}
-    .stApp p,.stApp label,.stApp li{color:var(--soft);}
-    .stApp [data-testid="stCaptionContainer"]{color:var(--muted)!important;}
+    .stApp{background:#050505;color:var(--text);}
+    .block-container{padding-top:1.5rem;padding-bottom:3rem;max-width:1380px;}
+    .stApp h1{font-size:36px!important;font-weight:700!important;letter-spacing:-1.2px;color:#FFF!important;}
+    .stApp h2,.stApp h3{font-weight:700!important;letter-spacing:-.6px;color:#FFF!important;}
+    .stApp p,.stApp label,.stApp li{color:#D6D6D6;}
+    .stApp [data-testid="stCaptionContainer"]{color:#8F8F8F!important;}
 
-    /* sidebar */
+    /* sidebar: black, no decorative effects */
     [data-testid="stSidebar"]{
-      background:#0A0A0B;
-      border-right:1px solid #1D1F23;
+      background:#080808;
+      border-right:1px solid #202020;
       box-shadow:none;
     }
-    [data-testid="stSidebar"] *{color:#F2F3F5!important;}
+    [data-testid="stSidebar"] *{color:#F3F3F3!important;}
     [data-testid="stSidebar"] h2{
-      font-size:18px!important;
+      font-size:17px!important;
       font-weight:700!important;
-      letter-spacing:.02em;
-      padding-top:.45rem;
-      margin-bottom:.9rem;
+      letter-spacing:.04em;
+      margin-bottom:.2rem;
     }
-    [data-testid="stSidebar"] [role="radiogroup"]{gap:.25rem;}
+    [data-testid="stSidebar"] [role="radiogroup"]{gap:.12rem;}
     [data-testid="stSidebar"] [role="radiogroup"] label{
-      min-height:42px;
-      border-radius:9px;
-      padding:.08rem .55rem;
+      min-height:40px;
+      border-radius:7px;
+      padding:.05rem .48rem;
       border:1px solid transparent;
-      transition:.15s ease;
+      transition:.12s ease;
     }
-    [data-testid="stSidebar"] [role="radiogroup"] label:hover{
-      background:#141517;
-      border-color:#24262B;
-    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#111;}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){
-      background:#1A1B1E;
-      border-color:#34363D;
-      box-shadow:inset 2px 0 0 #F0F0ED;
+      background:#171717;
+      border-color:#2B2B2B;
     }
-    [data-testid="stSidebar"] hr{border-color:#24262A;}
+    [data-testid="stSidebar"] hr{border-color:#222;}
 
-    /* top hero */
+    /* hero: typography and whitespace only */
     .hero{
-      position:relative;
-      overflow:hidden;
-      padding:34px 36px 31px;
-      border-radius:18px;
-      border:1px solid #27292E;
-      background:
-        linear-gradient(120deg,rgba(255,255,255,.035),transparent 35%),
-        #0D0E10;
-      margin:4px 0 22px;
-    }
-    .hero:after{
-      content:'';
-      position:absolute;
-      right:-120px;top:-150px;
-      width:380px;height:380px;
-      border-radius:50%;
-      border:1px solid rgba(255,255,255,.08);
-      box-shadow:0 0 0 65px rgba(255,255,255,.018),0 0 0 130px rgba(255,255,255,.012);
+      padding:24px 0 28px;
+      border-bottom:1px solid #262626;
+      margin:0 0 24px;
+      background:transparent;
     }
     .hero-kicker{
       display:block;
       font-family:'IBM Plex Mono',monospace;
-      font-size:11px;
+      font-size:10px;
       font-weight:600;
-      letter-spacing:.23em;
-      color:#9EA2AA;
-      margin-bottom:11px;
+      letter-spacing:.24em;
+      color:#7F7F7F;
+      margin-bottom:10px;
     }
     .hero-title{
-      font-size:38px;
+      font-size:42px;
+      line-height:1.08;
       font-weight:700;
-      letter-spacing:-1.25px;
-      line-height:1.15;
-      margin:0 0 10px;
-      color:#FFFFFF;
+      letter-spacing:-1.6px;
+      color:#FFF;
+      margin:0 0 11px;
     }
     .hero-sub{
+      max-width:800px;
       font-size:15px;
-      line-height:1.72;
-      color:#B8BBC2;
-      max-width:760px;
-      position:relative;
-      z-index:2;
+      line-height:1.75;
+      color:#A9A9A9;
     }
 
-    /* metric cards */
+    /* metrics: flat monochrome cards */
     [data-testid="stMetric"]{
-      position:relative;
-      overflow:hidden;
-      background:linear-gradient(145deg,#121315 0%,#0E0F11 100%);
-      border:1px solid #2B2D32;
-      border-radius:14px;
-      padding:18px 20px;
+      background:#0B0B0B;
+      border:1px solid #262626;
+      border-radius:10px;
+      padding:17px 18px;
       box-shadow:none;
-      transition:.16s ease;
     }
-    [data-testid="stMetric"]:before{
-      content:'';
-      position:absolute;
-      width:90px;height:90px;
-      right:-42px;bottom:-52px;
-      border:1px solid rgba(255,255,255,.10);
-      border-radius:50%;
-    }
-    [data-testid="stMetric"]:hover{
-      transform:translateY(-1px);
-      border-color:#44474E;
-      background:#151619;
-    }
+    [data-testid="stMetric"]:hover{border-color:#3A3A3A;}
     [data-testid="stMetricLabel"] p{
-      font-size:13px!important;
+      font-size:12px!important;
       font-weight:600!important;
-      color:#B8BBC2!important;
+      color:#979797!important;
     }
     [data-testid="stMetricValue"],[data-testid="stMetricValue"] div{
       font-family:'IBM Plex Mono',monospace!important;
-      font-size:25px!important;
+      font-size:23px!important;
       font-weight:600!important;
-      letter-spacing:-1px;
-      color:#FFFFFF!important;
+      letter-spacing:-.8px;
+      color:#FFF!important;
     }
 
-    /* feature cards */
+    /* feature cards: minimal text blocks */
     .feature-grid{
       display:grid;
       grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:13px;
-      margin:18px 0 8px;
+      gap:12px;
+      margin:20px 0 8px;
     }
     .feature-card{
-      background:#0F1012;
-      border:1px solid #292B30;
-      border-radius:14px;
-      padding:19px 19px 17px;
-      min-height:137px;
-      transition:.16s ease;
-    }
-    .feature-card:hover{
-      background:#141518;
-      border-color:#3A3D43;
-      transform:translateY(-1px);
-    }
-    .line-icon{
-      width:38px;height:38px;
-      display:flex;align-items:center;justify-content:center;
-      border:1px solid #45484F;
+      background:#090909;
+      border:1px solid #242424;
       border-radius:10px;
-      color:#F5F5F2;
+      padding:18px;
+      min-height:122px;
+    }
+    .feature-card:hover{border-color:#393939;background:#0B0B0B;}
+    .line-icon{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:34px;
+      height:24px;
+      padding:0 7px;
+      border:1px solid #383838;
+      border-radius:5px;
+      color:#DADADA;
       font-family:'IBM Plex Mono',monospace;
-      font-size:11px;
+      font-size:9px;
       font-weight:600;
       letter-spacing:.08em;
-      margin-bottom:13px;
-      background:#151619;
+      margin-bottom:12px;
+      background:transparent;
     }
-    .feature-title{font-size:15px;font-weight:700;color:#F5F5F3;margin-bottom:6px;}
-    .feature-desc{font-size:13px;line-height:1.62;color:#969AA3;}
+    .feature-title{font-size:15px;font-weight:700;color:#FFF;margin-bottom:6px;}
+    .feature-desc{font-size:13px;line-height:1.6;color:#8F8F8F;}
 
     /* inputs */
     .stApp [data-baseweb="select"] > div,
     .stApp [data-baseweb="input"],
     .stApp [data-baseweb="base-input"],
     .stApp textarea{
-      border-radius:10px!important;
-      border-color:#33363C!important;
-      background:#101113!important;
-      color:#F5F5F3!important;
+      border-radius:8px!important;
+      border-color:#303030!important;
+      background:#0B0B0B!important;
+      color:#FFF!important;
       box-shadow:none!important;
     }
-    .stApp input,.stApp textarea{color:#F5F5F3!important;}
+    .stApp input,.stApp textarea{color:#FFF!important;}
     .stApp [data-baseweb="select"] > div:focus-within,
     .stApp [data-baseweb="input"]:focus-within,
     .stApp [data-baseweb="base-input"]:focus-within{
-      border-color:#666A72!important;
-      box-shadow:0 0 0 2px rgba(255,255,255,.06)!important;
+      border-color:#5A5A5A!important;
+      box-shadow:none!important;
     }
 
     /* buttons */
     .stApp .stDownloadButton button,.stApp .stButton button,.stApp .stLinkButton a{
-      border-radius:10px;
-      border:1px solid #363940;
-      background:#121315;
-      color:#F2F2EF;
+      border-radius:8px;
+      border:1px solid #343434;
+      background:#0B0B0B;
+      color:#F4F4F4;
       font-weight:600;
-      min-height:42px;
+      min-height:40px;
       box-shadow:none;
     }
     .stApp .stDownloadButton button:hover,.stApp .stButton button:hover,.stApp .stLinkButton a:hover{
-      border-color:#5A5E66;
-      color:#FFFFFF;
-      background:#191A1D;
+      border-color:#555;
+      background:#111;
+      color:#FFF;
     }
     .stApp button[kind="primary"]{
-      background:#F2F2EF!important;
-      color:#09090A!important;
-      border-color:#F2F2EF!important;
+      background:#FFF!important;
+      color:#050505!important;
+      border-color:#FFF!important;
       font-weight:700!important;
     }
 
-    /* tabs / expanders / alerts / tables */
-    .stApp [data-baseweb="tab"]{font-weight:700;color:#B9BDC4!important;}
-    .stApp [aria-selected="true"][data-baseweb="tab"]{color:#FFFFFF!important;}
+    /* tables, tabs, alerts */
+    .stApp [data-baseweb="tab"]{font-weight:700;color:#9A9A9A!important;}
+    .stApp [aria-selected="true"][data-baseweb="tab"]{color:#FFF!important;}
     .stApp [data-testid="stExpander"]{
-      background:#0F1012;
-      border:1px solid #292C31;
-      border-radius:12px;
+      background:#090909;
+      border:1px solid #252525;
+      border-radius:9px;
       overflow:hidden;
     }
     .stApp [data-testid="stAlert"]{
-      border-radius:11px;
-      border:1px solid #30333A;
-      background:#111214!important;
-      color:#E9EAEC!important;
+      border-radius:8px;
+      border:1px solid #2C2C2C;
+      background:#0A0A0A!important;
+      color:#EDEDED!important;
     }
     .stApp [data-testid="stDataFrame"]{
-      border:1px solid #2A2D32;
-      border-radius:12px;
+      border:1px solid #242424;
+      border-radius:9px;
       overflow:hidden;
-      background:#0E0F10;
+      background:#090909;
       box-shadow:none;
     }
 
-    /* mobile result cards */
     .apt-card,.broker-card{
-      background:#0F1012;
-      border:1px solid #292C31;
-      border-radius:13px;
-      padding:18px 20px;
-      margin-bottom:12px;
+      background:#090909;
+      border:1px solid #252525;
+      border-radius:9px;
+      padding:17px 18px;
+      margin-bottom:10px;
       box-shadow:none;
     }
-    .movein{font-family:'IBM Plex Mono',monospace;font-size:.92rem;font-weight:600;color:#E1E3E6;}
-    .apt-name,.broker-name{font-size:1.08rem;font-weight:700;margin:6px 0 10px;}
-    .apt-name a,.broker-name a{color:#F4F4F2!important;text-decoration:none;border-bottom:1px solid #555960;}
-    .apt-name a:hover,.broker-name a:hover{color:#FFFFFF!important;border-color:#FFFFFF;}
-    .meta{font-size:.92rem;line-height:1.7;color:#A7ABB3;}
+    .movein{font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:600;color:#DADADA;}
+    .apt-name,.broker-name{font-size:1.06rem;font-weight:700;margin:6px 0 9px;}
+    .apt-name a,.broker-name a{color:#FFF!important;text-decoration:none;border-bottom:1px solid #4B4B4B;}
+    .apt-name a:hover,.broker-name a:hover{border-color:#FFF;}
+    .meta{font-size:.91rem;line-height:1.68;color:#999;}
     .hot{font-weight:800;}
-    .source-box{padding:.9rem 1rem;border-radius:12px;border:1px solid #2A2D32;background:#0F1012;margin:.3rem 0 1rem;}
+    .source-box{padding:.85rem 1rem;border-radius:9px;border:1px solid #262626;background:#090909;margin:.3rem 0 1rem;}
 
-    /* dividers */
-    .stApp hr{border-color:#26292E;}
+    .stApp hr{border-color:#242424;}
 
-    @media(max-width:900px){
-      .feature-grid{grid-template-columns:1fr 1fr;}
-    }
+    @media(max-width:900px){.feature-grid{grid-template-columns:1fr 1fr;}}
     @media(max-width:768px){
       .block-container{padding-left:.8rem;padding-right:.8rem;padding-top:.9rem;}
-      .stApp h1{font-size:1.55rem!important;}
-      .hero{padding:24px 21px;border-radius:14px;}
-      .hero-title{font-size:27px;}
+      .hero{padding-top:15px;}
+      .hero-title{font-size:30px;}
       .feature-grid{grid-template-columns:1fr;}
-      [data-testid="stMetric"]{padding:15px 16px;}
+      [data-testid="stMetric"]{padding:14px 15px;}
     }
     </style>''', unsafe_allow_html=True)
 
@@ -1128,7 +1080,7 @@ def main():
         <div class="hero">
           <div class="hero-kicker">REAL ESTATE DATA PLATFORM</div>
           <div class="hero-title">전국입주 DB</div>
-          <div class="hero-sub">전국 입주·부동산 통합 데이터 플랫폼. 아파트 입주 일정부터 신규 부동산, 지식산업센터, 관리업체 정보까지 한눈에 빠르게 확인하세요.</div>
+          <div class="hero-sub">입주 예정, 신규 부동산, 지식산업센터, 관리업체 데이터를 한 화면에서 간결하게 확인합니다.</div>
         </div>
         ''', unsafe_allow_html=True)
         c1, c2, c3, c4 = st.columns(4)
