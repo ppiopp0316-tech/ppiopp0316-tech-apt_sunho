@@ -24,140 +24,260 @@ def configure_page():
 
     :root{
       --bg:#050505;
-      --panel:#0A0A0A;
-      --panel2:#0D0D0D;
-      --line:#242424;
-      --line2:#353535;
+      --sidebar:#070707;
+      --panel:#0B0B0B;
+      --panel2:#101010;
+      --line:#2B2B2B;
+      --line2:#424242;
       --text:#FFFFFF;
-      --muted:#A0A0A0;
-      --soft:#D8D8D8;
+      --soft:#D9D9D9;
+      --muted:#8E8E8E;
     }
 
-    html, body, [class*="css"]{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
-    .stApp{background:#050505;color:var(--text);}
-    .block-container{padding-top:1.5rem;padding-bottom:3rem;max-width:1380px;}
-    .stApp h1{font-size:36px!important;font-weight:800!important;letter-spacing:-1.6px;color:#FFF!important;}
-    .stApp h2,.stApp h3{font-weight:700!important;letter-spacing:-.8px;color:#FFF!important;}
-    .stApp p,.stApp label,.stApp li{color:#D6D6D6;}
-    .stApp [data-testid="stCaptionContainer"]{color:#8F8F8F!important;}
+    html,body,[class*="css"]{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+    .stApp{background:#050505;color:#fff;}
+    .block-container{padding-top:1.35rem;padding-bottom:3rem;max-width:1450px;}
+    .stApp h1,.stApp h2,.stApp h3{color:#fff!important;letter-spacing:-.9px!important;}
+    .stApp p,.stApp label,.stApp li{color:#d6d6d6;}
+    .stApp [data-testid="stCaptionContainer"]{color:#858585!important;}
 
-    /* sidebar: black, no decorative effects */
+    /* Sidebar */
     [data-testid="stSidebar"]{
-      background:#080808;
-      border-right:1px solid #202020;
+      background:#070707;
+      border-right:1px solid #1D1D1D;
       box-shadow:none;
+      min-width:290px!important;
+      max-width:290px!important;
     }
-    [data-testid="stSidebar"] *{color:#F3F3F3!important;}
+    [data-testid="stSidebar"] > div:first-child{padding-top:1.3rem;}
+    [data-testid="stSidebar"] *{color:#f7f7f7!important;}
     [data-testid="stSidebar"] h2{
-      font-size:17px!important;
-      font-weight:700!important;
-      letter-spacing:.04em;
-      margin-bottom:.2rem;
+      font-size:22px!important;
+      font-weight:800!important;
+      letter-spacing:.01em;
+      margin-bottom:.1rem;
     }
-    [data-testid="stSidebar"] [role="radiogroup"]{gap:.12rem;}
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"]{
+      font-size:10px!important;
+      letter-spacing:.12em;
+      color:#8f8f8f!important;
+      margin-bottom:1.2rem;
+    }
+    [data-testid="stSidebar"] hr{border-color:#242424;margin:1rem 0;}
+    [data-testid="stSidebar"] [role="radiogroup"]{gap:.32rem;}
     [data-testid="stSidebar"] [role="radiogroup"] label{
-      min-height:40px;
-      border-radius:7px;
-      padding:.05rem .48rem;
+      min-height:48px;
+      border-radius:8px;
+      padding:.14rem .65rem;
       border:1px solid transparent;
       transition:.12s ease;
+      font-weight:600;
+      font-size:15px;
     }
     [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#111;}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){
-      background:#171717;
-      border-color:#2B2B2B;
+      background:#2A2A2A;
+      border-color:#353535;
     }
-    [data-testid="stSidebar"] hr{border-color:#222;}
 
-    /* hero: typography and whitespace only */
-    .hero{
-      padding:24px 0 28px;
-      border-bottom:1px solid #262626;
-      margin:0 0 24px;
-      background:transparent;
+    /* Header / hero */
+    .top-shell{
+      border-bottom:1px solid #252525;
+      padding:5px 0 22px;
+      margin-bottom:24px;
     }
+    .top-row{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:24px;
+    }
+    .hero-left{max-width:780px;}
     .hero-kicker{
-      display:block;
-      font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-      font-size:10px;
+      font-size:11px;
+      letter-spacing:.22em;
+      color:#777;
       font-weight:600;
-      letter-spacing:.24em;
-      color:#7F7F7F;
-      margin-bottom:10px;
+      margin-bottom:8px;
     }
     .hero-title{
       font-size:42px;
-      line-height:1.08;
-      font-weight:700;
-      letter-spacing:-1.6px;
-      color:#FFF;
-      margin:0 0 11px;
+      font-weight:800;
+      line-height:1.05;
+      letter-spacing:-2px;
+      color:#fff;
+      margin:0 0 9px;
     }
-    .hero-sub{
-      max-width:800px;
-      font-size:15px;
-      line-height:1.75;
-      color:#A9A9A9;
+    .hero-subtitle{
+      font-size:21px;
+      line-height:1.25;
+      font-weight:600;
+      letter-spacing:-.7px;
+      color:#f2f2f2;
+      margin-bottom:7px;
+    }
+    .hero-desc{
+      font-size:14px;
+      line-height:1.7;
+      color:#9d9d9d;
+    }
+    .top-status{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding-top:4px;
+      white-space:nowrap;
+      color:#d6d6d6;
+      font-size:13px;
+    }
+    .status-dot{
+      width:8px;height:8px;border-radius:50%;
+      background:#43d17b;
+      box-shadow:0 0 0 4px rgba(67,209,123,.08);
+      display:inline-block;
     }
 
-    /* metrics: flat monochrome cards */
-    [data-testid="stMetric"]{
-      background:#0B0B0B;
-      border:1px solid #262626;
-      border-radius:10px;
-      padding:17px 18px;
-      box-shadow:none;
-    }
-    [data-testid="stMetric"]:hover{border-color:#3A3A3A;}
-    [data-testid="stMetricLabel"] p{
-      font-size:12px!important;
-      font-weight:600!important;
-      color:#979797!important;
-    }
-    [data-testid="stMetricValue"],[data-testid="stMetricValue"] div{
-      font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
-      font-size:23px!important;
-      font-weight:600!important;
-      letter-spacing:-.8px;
-      color:#FFF!important;
-    }
-
-    /* feature cards: minimal text blocks */
-    .feature-grid{
+    /* Metrics */
+    .metric-grid{
       display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:12px;
-      margin:20px 0 8px;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:14px;
+      margin:0 0 28px;
     }
-    .feature-card{
-      background:#090909;
-      border:1px solid #242424;
+    .metric-card{
+      background:linear-gradient(180deg,#101010 0%,#0A0A0A 100%);
+      border:1px solid #343434;
+      border-radius:14px;
+      padding:22px 22px 19px;
+      min-height:148px;
+      position:relative;
+      overflow:hidden;
+    }
+    .metric-card:after{
+      content:'';
+      position:absolute;
+      right:-48px;bottom:-55px;
+      width:130px;height:130px;
+      border:1px solid rgba(255,255,255,.17);
+      border-radius:50%;
+    }
+    .metric-head{
+      display:flex;
+      align-items:center;
+      gap:11px;
+      color:#eeeeee;
+      font-size:14px;
+      font-weight:700;
+      margin-bottom:14px;
+    }
+    .metric-icon{
+      width:34px;height:34px;
+      display:flex;align-items:center;justify-content:center;
+      border:1px solid #555;
+      border-radius:8px;
+      font-size:11px;
+      color:#f2f2f2;
+      font-weight:700;
+      letter-spacing:.04em;
+    }
+    .metric-number{
+      font-size:31px;
+      line-height:1;
+      font-weight:800;
+      letter-spacing:-1.4px;
+      color:white;
+      margin-bottom:10px;
+    }
+    .metric-note{font-size:12px;color:#a3a3a3;}
+
+    /* Section headers */
+    .section-title-row{
+      display:flex;
+      align-items:center;
+      gap:14px;
+      margin:4px 0 14px;
+    }
+    .section-title{
+      font-size:22px;
+      font-weight:800;
+      letter-spacing:-.9px;
+      color:#fff;
+      white-space:nowrap;
+    }
+    .section-line{height:1px;background:#2C2C2C;flex:1;}
+
+    /* Quick menu */
+    .quick-grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:14px;
+      margin-bottom:28px;
+    }
+    .quick-card{
+      display:flex;
+      align-items:center;
+      gap:16px;
+      min-height:104px;
+      padding:18px 20px;
+      border:1px solid #343434;
+      border-radius:12px;
+      background:#0B0B0B;
+    }
+    .quick-icon{
+      width:42px;height:42px;
+      border:1px solid #4A4A4A;
       border-radius:10px;
-      padding:18px;
-      min-height:122px;
+      display:flex;align-items:center;justify-content:center;
+      color:#f5f5f5;
+      font-size:12px;
+      font-weight:700;
+      flex:none;
     }
-    .feature-card:hover{border-color:#393939;background:#0B0B0B;}
-    .line-icon{
+    .quick-title{font-size:15px;font-weight:800;color:#fff;margin-bottom:4px;}
+    .quick-desc{font-size:12px;color:#8f8f8f;line-height:1.45;}
+
+    /* Recent table */
+    .recent-wrap{
+      border:1px solid #303030;
+      border-radius:12px;
+      overflow:hidden;
+      background:#080808;
+      margin-bottom:20px;
+    }
+    .recent-head,.recent-row{
+      display:grid;
+      grid-template-columns:110px 1.25fr 1.6fr 130px 170px;
+      align-items:center;
+      gap:10px;
+      padding:14px 18px;
+    }
+    .recent-head{
+      background:#121212;
+      color:#d8d8d8;
+      font-size:12px;
+      font-weight:700;
+      border-bottom:1px solid #2B2B2B;
+    }
+    .recent-row{
+      color:#f1f1f1;
+      font-size:13px;
+      border-bottom:1px solid #222;
+    }
+    .recent-row:last-child{border-bottom:0;}
+    .tag{
       display:inline-flex;
       align-items:center;
       justify-content:center;
-      min-width:34px;
-      height:24px;
-      padding:0 7px;
-      border:1px solid #383838;
-      border-radius:5px;
-      color:#DADADA;
-      font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-      font-size:9px;
-      font-weight:600;
-      letter-spacing:.08em;
-      margin-bottom:12px;
-      background:transparent;
+      border:1px solid #444;
+      border-radius:6px;
+      padding:4px 8px;
+      font-size:11px;
+      font-weight:700;
+      color:#f2f2f2;
+      width:max-content;
     }
-    .feature-title{font-size:15px;font-weight:700;color:#FFF;margin-bottom:6px;}
-    .feature-desc{font-size:13px;line-height:1.6;color:#8F8F8F;}
 
-    /* inputs */
+    /* Native widgets */
     .stApp [data-baseweb="select"] > div,
     .stApp [data-baseweb="input"],
     .stApp [data-baseweb="base-input"],
@@ -165,87 +285,56 @@ def configure_page():
       border-radius:8px!important;
       border-color:#303030!important;
       background:#0B0B0B!important;
-      color:#FFF!important;
+      color:#fff!important;
       box-shadow:none!important;
     }
-    .stApp input,.stApp textarea{color:#FFF!important;}
-    .stApp [data-baseweb="select"] > div:focus-within,
-    .stApp [data-baseweb="input"]:focus-within,
-    .stApp [data-baseweb="base-input"]:focus-within{
-      border-color:#5A5A5A!important;
-      box-shadow:none!important;
-    }
-
-    /* buttons */
+    .stApp input,.stApp textarea{color:#fff!important;}
     .stApp .stDownloadButton button,.stApp .stButton button,.stApp .stLinkButton a{
       border-radius:8px;
       border:1px solid #343434;
       background:#0B0B0B;
       color:#F4F4F4;
-      font-weight:600;
+      font-weight:700;
       min-height:40px;
       box-shadow:none;
     }
     .stApp .stDownloadButton button:hover,.stApp .stButton button:hover,.stApp .stLinkButton a:hover{
-      border-color:#555;
-      background:#111;
-      color:#FFF;
+      background:#141414;border-color:#555;color:#fff;
     }
     .stApp button[kind="primary"]{
-      background:#FFF!important;
-      color:#050505!important;
-      border-color:#FFF!important;
-      font-weight:700!important;
-    }
-
-    /* tables, tabs, alerts */
-    .stApp [data-baseweb="tab"]{font-weight:700;color:#9A9A9A!important;}
-    .stApp [aria-selected="true"][data-baseweb="tab"]{color:#FFF!important;}
-    .stApp [data-testid="stExpander"]{
-      background:#090909;
-      border:1px solid #252525;
-      border-radius:9px;
-      overflow:hidden;
-    }
-    .stApp [data-testid="stAlert"]{
-      border-radius:8px;
-      border:1px solid #2C2C2C;
-      background:#0A0A0A!important;
-      color:#EDEDED!important;
+      background:#fff!important;color:#050505!important;border-color:#fff!important;
     }
     .stApp [data-testid="stDataFrame"]{
-      border:1px solid #242424;
-      border-radius:9px;
-      overflow:hidden;
-      background:#090909;
-      box-shadow:none;
+      border:1px solid #292929;border-radius:9px;overflow:hidden;background:#090909;
+    }
+    .stApp [data-testid="stExpander"]{
+      background:#090909;border:1px solid #252525;border-radius:9px;
+    }
+    .stApp [data-testid="stAlert"]{
+      border-radius:8px;border:1px solid #2C2C2C;background:#0A0A0A!important;
     }
 
-    .apt-card,.broker-card{
-      background:#090909;
-      border:1px solid #252525;
-      border-radius:9px;
-      padding:17px 18px;
-      margin-bottom:10px;
-      box-shadow:none;
-    }
-    .movein{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:.9rem;font-weight:600;color:#DADADA;}
-    .apt-name,.broker-name{font-size:1.06rem;font-weight:700;margin:6px 0 9px;}
-    .apt-name a,.broker-name a{color:#FFF!important;text-decoration:none;border-bottom:1px solid #4B4B4B;}
-    .apt-name a:hover,.broker-name a:hover{border-color:#FFF;}
+    .apt-card,.broker-card{background:#090909;border:1px solid #252525;border-radius:9px;padding:17px 18px;margin-bottom:10px;}
+    .movein{font-size:.9rem;font-weight:700;color:#dadada;}
+    .apt-name,.broker-name{font-size:1.06rem;font-weight:800;margin:6px 0 9px;}
+    .apt-name a,.broker-name a{color:#fff!important;text-decoration:none;border-bottom:1px solid #4b4b4b;}
     .meta{font-size:.91rem;line-height:1.68;color:#999;}
-    .hot{font-weight:800;}
     .source-box{padding:.85rem 1rem;border-radius:9px;border:1px solid #262626;background:#090909;margin:.3rem 0 1rem;}
 
-    .stApp hr{border-color:#242424;}
-
-    @media(max-width:900px){.feature-grid{grid-template-columns:1fr 1fr;}}
-    @media(max-width:768px){
-      .block-container{padding-left:.8rem;padding-right:.8rem;padding-top:.9rem;}
-      .hero{padding-top:15px;}
-      .hero-title{font-size:30px;}
-      .feature-grid{grid-template-columns:1fr;}
-      [data-testid="stMetric"]{padding:14px 15px;}
+    @media(max-width:1000px){
+      .metric-grid,.quick-grid{grid-template-columns:1fr 1fr;}
+      .recent-head,.recent-row{grid-template-columns:90px 1fr 1.2fr 110px 140px;}
+    }
+    @media(max-width:760px){
+      [data-testid="stSidebar"]{min-width:260px!important;max-width:260px!important;}
+      .hero-title{font-size:31px;}
+      .hero-subtitle{font-size:18px;}
+      .top-row{display:block;}
+      .top-status{margin-top:12px;}
+      .metric-grid,.quick-grid{grid-template-columns:1fr;}
+      .recent-head{display:none;}
+      .recent-row{display:block;padding:14px 16px;}
+      .recent-row > div{margin-bottom:6px;}
     }
     </style>''', unsafe_allow_html=True)
 
@@ -1072,33 +1161,72 @@ def main():
     with st.sidebar:
         st.header('APT-SUNHO')
         st.caption('REAL ESTATE DATA PLATFORM')
-        page = st.radio('메뉴', ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB', '관리업체 정보', '블로그 광고 검출'], key='main_page')
         st.divider()
+        page = st.radio(
+            '메뉴',
+            ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB', '관리업체 정보', '블로그 광고 검출'],
+            key='main_page',
+            label_visibility='collapsed'
+        )
+        st.divider()
+        st.caption('DATA UPDATE')
+        st.caption('SYSTEM SETTINGS')
 
     if page == '홈':
         st.markdown('''
-        <div class="hero">
-          <div class="hero-kicker">REAL ESTATE DATA PLATFORM</div>
-          <div class="hero-title">전국입주 DB</div>
-          <div class="hero-sub">입주 예정, 신규 부동산, 지식산업센터, 관리업체 데이터를 한 화면에서 간결하게 확인합니다.</div>
+        <div class="top-shell">
+          <div class="top-row">
+            <div class="hero-left">
+              <div class="hero-kicker">REAL ESTATE DATA PLATFORM</div>
+              <div class="hero-title">전국입주 DB</div>
+              <div class="hero-subtitle">전국 입주·부동산 통합 데이터 플랫폼</div>
+              <div class="hero-desc">아파트 입주 일정부터 신규 부동산, 지식산업센터, 관리업체 정보까지 한눈에 빠르게 확인하세요.</div>
+            </div>
+            <div class="top-status"><span class="status-dot"></span> 정상 운영중</div>
+          </div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-head"><span class="metric-icon">APT</span>아파트 입주 DB</div>
+            <div class="metric-number">READY</div>
+            <div class="metric-note">입주 예정 데이터 조회 가능</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-head"><span class="metric-icon">NEW</span>신규 부동산 DB</div>
+            <div class="metric-number">READY</div>
+            <div class="metric-note">신규 부동산 데이터 조회 가능</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-head"><span class="metric-icon">KIC</span>지식산업센터 DB</div>
+            <div class="metric-number">READY</div>
+            <div class="metric-note">검증 데이터 조회 가능</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-head"><span class="metric-icon">MGT</span>관리업체 DB</div>
+            <div class="metric-number">READY</div>
+            <div class="metric-note">관리업체 정보 조회 가능</div>
+          </div>
+        </div>
+
+        <div class="section-title-row"><div class="section-title">빠른 메뉴</div><div class="section-line"></div></div>
+        <div class="quick-grid">
+          <div class="quick-card"><div class="quick-icon">01</div><div><div class="quick-title">입주 단지 검색</div><div class="quick-desc">아파트 입주 예정 단지 조회</div></div></div>
+          <div class="quick-card"><div class="quick-icon">02</div><div><div class="quick-title">지역별 조회</div><div class="quick-desc">지역별 입주·부동산 데이터 확인</div></div></div>
+          <div class="quick-card"><div class="quick-icon">03</div><div><div class="quick-title">월별 입주 현황</div><div class="quick-desc">월별 입주 예정 단지 현황</div></div></div>
+          <div class="quick-card"><div class="quick-icon">04</div><div><div class="quick-title">데이터 분석</div><div class="quick-desc">입주·부동산 데이터 통계 확인</div></div></div>
+        </div>
+
+        <div class="section-title-row"><div class="section-title">최근 데이터 업데이트</div><div class="section-line"></div></div>
+        <div class="recent-wrap">
+          <div class="recent-head"><div>구분</div><div>지역</div><div>데이터</div><div>상태</div><div>업데이트</div></div>
+          <div class="recent-row"><div><span class="tag">APT</span></div><div>전국</div><div>아파트 입주 DB</div><div>사용 가능</div><div>자동 갱신</div></div>
+          <div class="recent-row"><div><span class="tag">NEW</span></div><div>전국</div><div>신규 부동산 DB</div><div>사용 가능</div><div>자동 갱신</div></div>
+          <div class="recent-row"><div><span class="tag">KIC</span></div><div>전국</div><div>지식산업센터 DB</div><div>사용 가능</div><div>검증 데이터</div></div>
         </div>
         ''', unsafe_allow_html=True)
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric('아파트 DB', 'READY')
-        c2.metric('신규 부동산 DB', 'READY')
-        c3.metric('지식산업센터 DB', 'READY')
-        c4.metric('관리업체', 'READY')
-        st.markdown('''
-        <div class="feature-grid">
-          <div class="feature-card"><div class="line-icon">APT</div><div class="feature-title">입주 예정 데이터</div><div class="feature-desc">지역·입주월·단지 기준으로 아파트 입주 데이터를 빠르게 필터링합니다.</div></div>
-          <div class="feature-card"><div class="line-icon">NEW</div><div class="feature-title">신규 부동산 DB</div><div class="feature-desc">신규 등록 부동산 정보를 별도 데이터셋으로 조회하고 활용합니다.</div></div>
-          <div class="feature-card"><div class="line-icon">KIC</div><div class="feature-title">지식산업센터</div><div class="feature-desc">전국 지식산업센터 데이터를 공식 출처 검증 상태와 함께 관리합니다.</div></div>
-          <div class="feature-card"><div class="line-icon">MGT</div><div class="feature-title">관리업체 정보</div><div class="feature-desc">애드플래닝 관리업체와 담당 정보를 업무 흐름에 맞게 확인합니다.</div></div>
-          <div class="feature-card"><div class="line-icon">ADS</div><div class="feature-title">광고 오류 검출</div><div class="feature-desc">블로그 매물 광고의 필수 항목 누락과 오류 가능성을 점검합니다.</div></div>
-          <div class="feature-card"><div class="line-icon">SYS</div><div class="feature-title">빠른 데이터 로딩</div><div class="feature-desc">선택한 메뉴의 데이터만 불러와 초기 접속 부담을 줄였습니다.</div></div>
-        </div>
-        ''', unsafe_allow_html=True)
-        st.info('왼쪽 메뉴에서 원하는 기능을 선택하세요. 필요한 데이터만 불러오도록 구성되어 있습니다.')
+        st.caption('왼쪽 메뉴에서 원하는 데이터베이스를 선택하세요.')
+
     elif page == '아파트 입주 DB':
         render_apartment_db()
     elif page == '신규 부동산 DB':
