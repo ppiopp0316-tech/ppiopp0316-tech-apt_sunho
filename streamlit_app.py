@@ -584,19 +584,22 @@ def render_apartment_db():
     cached = pd.read_csv(snapshot_path, encoding='utf-8-sig').fillna('') if snapshot_path.exists() else pd.DataFrame()
     frames = [x for x in [s, cached] if isinstance(x, pd.DataFrame) and not x.empty]
 
+    api_key = get_api_key()
+    if not api_key:
+        st.warning('현재 Render 서버에 청약홈 API 키가 없어 실시간 갱신은 LH 자료만 반영됩니다. 전국 입주 DB 전체 갱신이 아닙니다.')
     refresh_live = st.button('🔄 최신 공식자료 실시간 갱신', key='apt_live_refresh')
     if refresh_live or not frames:
         with st.spinner('최신 공식자료 확인 중...'):
             try:
-                a = fetch_applyhome(get_api_key())
+                a = fetch_applyhome(api_key)
             except Exception as e:
                 a = pd.DataFrame(); errs.append(f'청약홈: {e}')
             try:
                 l = fetch_lh()
             except Exception as e:
                 l = pd.DataFrame(); errs.append(f'LH: {e}')
-        if not get_api_key():
-            errs.append('청약홈 API 키가 없어 해당 출처의 실시간 갱신은 실행하지 않았습니다.')
+        if not api_key:
+            errs.append('청약홈 API 키 미설정: 청약홈 실시간 데이터는 포함되지 않았습니다.')
         live_frames = [x for x in [a, l] if isinstance(x, pd.DataFrame) and not x.empty]
         frames = live_frames + frames
     else:
