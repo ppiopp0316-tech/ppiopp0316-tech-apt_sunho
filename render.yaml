@@ -2,7 +2,7 @@ services:
   - type: web
     name: apt-sunho
     runtime: docker
-    plan: 0.5c-512mb
+    plan: 1c-2g
     region: singapore
     branch: main
     dockerfilePath: ./Dockerfile
