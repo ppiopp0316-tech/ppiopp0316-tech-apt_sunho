@@ -623,90 +623,29 @@ def clean_apt_name(v):
 
 
 NAVER_COMPLEX_OVERRIDES = {
-    # 2026-12-17 verified direct Naver complex link.
+    # 확인된 네이버 단지번호는 직접 단지 페이지로 연결.
     '영종오션파크모아엘가그랑데': '154081',
 }
 
 
-@st.cache_data(ttl=86400, show_spinner=False, max_entries=2000)
-def resolve_naver_complex_no(name, sido='', sigungu=''):
-    """Resolve an apartment name to Naver Land complexNo.
-
-    Naver's legacy /search/complex.nhn route no longer reliably opens the
-    selected complex on the map. Prefer the current complexNo-based route.
-    """
-    cleaned = clean_apt_name(name)
-    key = nname(cleaned)
-    if key in NAVER_COMPLEX_OVERRIDES:
-        return NAVER_COMPLEX_OVERRIDES[key]
-
-    queries = []
-    full = ' '.join(x for x in (sido, sigungu, cleaned) if str(x).strip())
-    if full:
-        queries.append(full)
-    if cleaned and cleaned not in queries:
-        queries.append(cleaned)
-
-    headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36',
-        'Referer': 'https://new.land.naver.com/complexes',
-        'Accept': 'application/json, text/plain, */*',
-    }
-
-    for query in queries:
-        try:
-            r = requests.get(
-                'https://new.land.naver.com/api/search',
-                params={'keyword': query},
-                headers=headers,
-                timeout=4,
-            )
-            if r.status_code != 200:
-                continue
-            data = r.json()
-
-            # Search API shapes have changed over time, so walk nested
-            # dictionaries/lists and collect objects that look like complexes.
-            candidates = []
-            def walk(v):
-                if isinstance(v, dict):
-                    cid = v.get('complexNo') or v.get('complex_no') or v.get('id')
-                    cname = (
-                        v.get('complexName') or v.get('complex_name')
-                        or v.get('name') or v.get('keyword')
-                    )
-                    if cid and cname:
-                        candidates.append((str(cid), str(cname)))
-                    for vv in v.values():
-                        walk(vv)
-                elif isinstance(v, list):
-                    for vv in v:
-                        walk(vv)
-            walk(data)
-
-            target = nname(cleaned)
-            # Exact normalized name first.
-            for cid, cname in candidates:
-                if nname(cname) == target:
-                    return cid
-            # Then a conservative containment match.
-            for cid, cname in candidates:
-                ck = nname(cname)
-                if target and ck and (target in ck or ck in target):
-                    return cid
-        except Exception:
-            pass
-    return ''
-
-
 def naver_apt_url(row):
+    """렌더링 중 외부 네이버 API 호출 없이 즉시 링크를 만든다.
+
+    카드마다 네이버 검색 API를 호출하면 최대 50회 외부 요청이 발생해
+    페이지 로딩이 크게 느려지므로, 확인된 complexNo 또는 저장된 링크를
+    우선 사용하고 나머지는 네이버 부동산 검색 링크로 보낸다.
+    """
     name = clean_apt_name(row.get('단지명', ''))
-    complex_no = resolve_naver_complex_no(
-        name, row.get('시도', ''), row.get('시군구', '')
-    )
+    key = nname(name)
+
+    complex_no = NAVER_COMPLEX_OVERRIDES.get(key, '')
     if complex_no:
         return f'https://new.land.naver.com/complexes/{complex_no}'
-    # Fallback only when Naver search API cannot resolve the complex.
+
+    saved_url = str(row.get('_naver_url', '') or '').strip()
+    if saved_url:
+        return saved_url
+
     return naver_search_url(name, row.get('시도', ''), row.get('시군구', ''))
 
 
