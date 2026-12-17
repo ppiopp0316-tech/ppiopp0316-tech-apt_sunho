@@ -17,221 +17,283 @@ APPLYHOME_API = 'https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getAPTLtto
 LH_URL = 'https://apply.lh.or.kr/lhapply/apply/noti/sp/list.do?mi=1042&sUppAisTpCd=06'
 
 def configure_page():
-    st.set_page_config(page_title='전국입주 DB', page_icon='🏢', layout='wide')
+    st.set_page_config(page_title='전국입주 DB', page_icon='DB', layout='wide')
     st.markdown('''
     <style>
     @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
     :root{
-      --navy:#14233A;
-      --navy-2:#1D3557;
-      --ink:#172033;
-      --muted:#667085;
-      --line:#E4E7EC;
-      --paper:#FFFFFF;
-      --canvas:#F7F8FA;
-      --accent:#315A8A;
-      --soft:#EEF3F8;
+      --bg:#070708;
+      --panel:#101113;
+      --panel2:#151619;
+      --line:#2A2C31;
+      --line2:#3A3D44;
+      --text:#F7F7F5;
+      --muted:#A7ABB3;
+      --soft:#D7DAE0;
+      --accent:#E8E8E5;
     }
 
     html, body, [class*="css"]{font-family:'IBM Plex Sans KR',sans-serif;}
     .stApp{
       background:
-        radial-gradient(circle at 95% 0%, rgba(49,90,138,.08), transparent 28rem),
-        var(--canvas);
-      color:var(--ink);
+        radial-gradient(circle at 90% -10%, rgba(255,255,255,.055), transparent 28rem),
+        linear-gradient(180deg,#080809 0%,#050506 100%);
+      color:var(--text);
     }
-    .block-container{padding-top:1.7rem; padding-bottom:2.5rem; max-width:1380px;}
-    .stApp h1{font-size:31px!important;font-weight:700!important;letter-spacing:-.8px;color:var(--ink);}
-    .stApp h2,.stApp h3{font-weight:700!important;letter-spacing:-.45px;color:var(--ink);}
-    .stApp [data-testid="stCaptionContainer"]{color:var(--muted);}
+    .block-container{padding-top:1.45rem;padding-bottom:2.8rem;max-width:1400px;}
+    .stApp h1{font-size:34px!important;font-weight:700!important;letter-spacing:-1px;color:var(--text)!important;}
+    .stApp h2,.stApp h3{font-weight:700!important;letter-spacing:-.5px;color:var(--text)!important;}
+    .stApp p,.stApp label,.stApp li{color:var(--soft);}
+    .stApp [data-testid="stCaptionContainer"]{color:var(--muted)!important;}
 
     /* sidebar */
     [data-testid="stSidebar"]{
-      background:linear-gradient(180deg,#14233A 0%,#192D49 100%);
-      border-right:0;
-      box-shadow:8px 0 28px rgba(16,24,40,.06);
+      background:#0A0A0B;
+      border-right:1px solid #1D1F23;
+      box-shadow:none;
     }
-    [data-testid="stSidebar"] *{color:#F8FAFC!important;}
+    [data-testid="stSidebar"] *{color:#F2F3F5!important;}
     [data-testid="stSidebar"] h2{
-      font-size:19px!important;
-      letter-spacing:-.4px;
-      padding-top:.3rem;
+      font-size:18px!important;
+      font-weight:700!important;
+      letter-spacing:.02em;
+      padding-top:.45rem;
+      margin-bottom:.9rem;
     }
-    [data-testid="stSidebar"] [role="radiogroup"]{gap:.35rem;}
+    [data-testid="stSidebar"] [role="radiogroup"]{gap:.25rem;}
     [data-testid="stSidebar"] [role="radiogroup"] label{
-      min-height:43px;
-      border-radius:10px;
-      padding:.1rem .45rem;
-      transition:.16s ease;
+      min-height:42px;
+      border-radius:9px;
+      padding:.08rem .55rem;
+      border:1px solid transparent;
+      transition:.15s ease;
     }
     [data-testid="stSidebar"] [role="radiogroup"] label:hover{
-      background:rgba(255,255,255,.08);
+      background:#141517;
+      border-color:#24262B;
     }
-    [data-testid="stSidebar"] hr{border-color:rgba(255,255,255,.14);}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){
+      background:#1A1B1E;
+      border-color:#34363D;
+      box-shadow:inset 2px 0 0 #F0F0ED;
+    }
+    [data-testid="stSidebar"] hr{border-color:#24262A;}
 
-    /* hero */
+    /* top hero */
     .hero{
       position:relative;
       overflow:hidden;
-      padding:30px 32px;
-      border-radius:20px;
-      background:linear-gradient(135deg,#14233A 0%,#24456B 100%);
-      color:white;
-      box-shadow:0 14px 35px rgba(20,35,58,.16);
+      padding:34px 36px 31px;
+      border-radius:18px;
+      border:1px solid #27292E;
+      background:
+        linear-gradient(120deg,rgba(255,255,255,.035),transparent 35%),
+        #0D0E10;
       margin:4px 0 22px;
     }
     .hero:after{
       content:'';
       position:absolute;
-      width:260px;height:260px;
+      right:-120px;top:-150px;
+      width:380px;height:380px;
       border-radius:50%;
-      right:-80px;top:-120px;
-      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.08);
+      box-shadow:0 0 0 65px rgba(255,255,255,.018),0 0 0 130px rgba(255,255,255,.012);
     }
     .hero-kicker{
-      display:inline-block;
-      font-size:12px;
-      font-weight:700;
-      letter-spacing:.12em;
-      text-transform:uppercase;
-      color:#C8D8EA;
-      margin-bottom:8px;
+      display:block;
+      font-family:'IBM Plex Mono',monospace;
+      font-size:11px;
+      font-weight:600;
+      letter-spacing:.23em;
+      color:#9EA2AA;
+      margin-bottom:11px;
     }
-    .hero-title{font-size:30px;font-weight:700;letter-spacing:-.8px;margin:0 0 8px;}
-    .hero-sub{font-size:15px;line-height:1.65;color:#E3EBF4;max-width:720px;}
+    .hero-title{
+      font-size:38px;
+      font-weight:700;
+      letter-spacing:-1.25px;
+      line-height:1.15;
+      margin:0 0 10px;
+      color:#FFFFFF;
+    }
+    .hero-sub{
+      font-size:15px;
+      line-height:1.72;
+      color:#B8BBC2;
+      max-width:760px;
+      position:relative;
+      z-index:2;
+    }
 
-    /* metrics */
+    /* metric cards */
     [data-testid="stMetric"]{
-      background:rgba(255,255,255,.96);
-      border:1px solid var(--line);
-      border-radius:16px;
+      position:relative;
+      overflow:hidden;
+      background:linear-gradient(145deg,#121315 0%,#0E0F11 100%);
+      border:1px solid #2B2D32;
+      border-radius:14px;
       padding:18px 20px;
-      box-shadow:0 5px 18px rgba(16,24,40,.04);
-      transition:.18s ease;
+      box-shadow:none;
+      transition:.16s ease;
+    }
+    [data-testid="stMetric"]:before{
+      content:'';
+      position:absolute;
+      width:90px;height:90px;
+      right:-42px;bottom:-52px;
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:50%;
     }
     [data-testid="stMetric"]:hover{
-      transform:translateY(-2px);
-      box-shadow:0 10px 24px rgba(16,24,40,.07);
+      transform:translateY(-1px);
+      border-color:#44474E;
+      background:#151619;
     }
-    [data-testid="stMetricLabel"] p{font-size:13px!important;font-weight:600;color:var(--muted);}
+    [data-testid="stMetricLabel"] p{
+      font-size:13px!important;
+      font-weight:600!important;
+      color:#B8BBC2!important;
+    }
     [data-testid="stMetricValue"],[data-testid="stMetricValue"] div{
       font-family:'IBM Plex Mono',monospace!important;
-      font-weight:600;
+      font-size:25px!important;
+      font-weight:600!important;
       letter-spacing:-1px;
-      color:var(--navy);
+      color:#FFFFFF!important;
     }
 
-    /* cards */
+    /* feature cards */
     .feature-grid{
       display:grid;
       grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:14px;
-      margin:18px 0 6px;
+      gap:13px;
+      margin:18px 0 8px;
     }
     .feature-card{
-      background:var(--paper);
-      border:1px solid var(--line);
-      border-radius:16px;
-      padding:18px 18px 16px;
-      box-shadow:0 5px 18px rgba(16,24,40,.035);
+      background:#0F1012;
+      border:1px solid #292B30;
+      border-radius:14px;
+      padding:19px 19px 17px;
+      min-height:137px;
+      transition:.16s ease;
     }
-    .feature-icon{
+    .feature-card:hover{
+      background:#141518;
+      border-color:#3A3D43;
+      transform:translateY(-1px);
+    }
+    .line-icon{
       width:38px;height:38px;
-      border-radius:11px;
       display:flex;align-items:center;justify-content:center;
-      background:var(--soft);
-      font-size:20px;
-      margin-bottom:11px;
+      border:1px solid #45484F;
+      border-radius:10px;
+      color:#F5F5F2;
+      font-family:'IBM Plex Mono',monospace;
+      font-size:11px;
+      font-weight:600;
+      letter-spacing:.08em;
+      margin-bottom:13px;
+      background:#151619;
     }
-    .feature-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:5px;}
-    .feature-desc{font-size:13px;line-height:1.6;color:var(--muted);}
+    .feature-title{font-size:15px;font-weight:700;color:#F5F5F3;margin-bottom:6px;}
+    .feature-desc{font-size:13px;line-height:1.62;color:#969AA3;}
 
     /* inputs */
     .stApp [data-baseweb="select"] > div,
     .stApp [data-baseweb="input"],
     .stApp [data-baseweb="base-input"],
     .stApp textarea{
-      border-radius:11px!important;
-      border-color:#D0D5DD!important;
-      background:#FFF!important;
+      border-radius:10px!important;
+      border-color:#33363C!important;
+      background:#101113!important;
+      color:#F5F5F3!important;
       box-shadow:none!important;
     }
+    .stApp input,.stApp textarea{color:#F5F5F3!important;}
     .stApp [data-baseweb="select"] > div:focus-within,
     .stApp [data-baseweb="input"]:focus-within,
     .stApp [data-baseweb="base-input"]:focus-within{
-      border-color:var(--accent)!important;
-      box-shadow:0 0 0 3px rgba(49,90,138,.10)!important;
+      border-color:#666A72!important;
+      box-shadow:0 0 0 2px rgba(255,255,255,.06)!important;
     }
 
     /* buttons */
     .stApp .stDownloadButton button,.stApp .stButton button,.stApp .stLinkButton a{
       border-radius:10px;
-      border:1px solid #CDD5DF;
-      background:#FFF;
-      color:var(--navy);
-      font-weight:700;
-      min-height:43px;
-      box-shadow:0 1px 2px rgba(16,24,40,.04);
+      border:1px solid #363940;
+      background:#121315;
+      color:#F2F2EF;
+      font-weight:600;
+      min-height:42px;
+      box-shadow:none;
     }
     .stApp .stDownloadButton button:hover,.stApp .stButton button:hover,.stApp .stLinkButton a:hover{
-      border-color:var(--accent);
-      color:var(--accent);
-      background:#F8FBFE;
+      border-color:#5A5E66;
+      color:#FFFFFF;
+      background:#191A1D;
     }
     .stApp button[kind="primary"]{
-      background:var(--navy)!important;
-      color:#FFF!important;
-      border-color:var(--navy)!important;
+      background:#F2F2EF!important;
+      color:#09090A!important;
+      border-color:#F2F2EF!important;
+      font-weight:700!important;
     }
 
-    /* tabs, expanders, alerts, tables */
-    .stApp [data-baseweb="tab"]{font-weight:700;}
+    /* tabs / expanders / alerts / tables */
+    .stApp [data-baseweb="tab"]{font-weight:700;color:#B9BDC4!important;}
+    .stApp [aria-selected="true"][data-baseweb="tab"]{color:#FFFFFF!important;}
     .stApp [data-testid="stExpander"]{
-      background:#FFF;
-      border:1px solid var(--line);
-      border-radius:14px;
+      background:#0F1012;
+      border:1px solid #292C31;
+      border-radius:12px;
       overflow:hidden;
     }
     .stApp [data-testid="stAlert"]{
-      border-radius:13px;
-      border:1px solid #DCE4EC;
+      border-radius:11px;
+      border:1px solid #30333A;
+      background:#111214!important;
+      color:#E9EAEC!important;
     }
     .stApp [data-testid="stDataFrame"]{
-      border:1px solid var(--line);
-      border-radius:14px;
+      border:1px solid #2A2D32;
+      border-radius:12px;
       overflow:hidden;
-      background:#FFF;
-      box-shadow:0 4px 14px rgba(16,24,40,.03);
+      background:#0E0F10;
+      box-shadow:none;
     }
 
     /* mobile result cards */
     .apt-card,.broker-card{
-      background:#FFF;
-      border:1px solid var(--line);
-      border-radius:15px;
+      background:#0F1012;
+      border:1px solid #292C31;
+      border-radius:13px;
       padding:18px 20px;
       margin-bottom:12px;
-      box-shadow:0 4px 14px rgba(16,24,40,.035);
+      box-shadow:none;
     }
-    .movein{font-family:'IBM Plex Mono',monospace;font-size:.92rem;font-weight:600;color:var(--accent);}
+    .movein{font-family:'IBM Plex Mono',monospace;font-size:.92rem;font-weight:600;color:#E1E3E6;}
     .apt-name,.broker-name{font-size:1.08rem;font-weight:700;margin:6px 0 10px;}
-    .apt-name a,.broker-name a{color:var(--ink)!important;text-decoration:none;border-bottom:1px solid #CBD5E1;}
-    .apt-name a:hover,.broker-name a:hover{color:var(--accent)!important;border-color:var(--accent);}
-    .meta{font-size:.92rem;line-height:1.7;color:#596273;}
+    .apt-name a,.broker-name a{color:#F4F4F2!important;text-decoration:none;border-bottom:1px solid #555960;}
+    .apt-name a:hover,.broker-name a:hover{color:#FFFFFF!important;border-color:#FFFFFF;}
+    .meta{font-size:.92rem;line-height:1.7;color:#A7ABB3;}
     .hot{font-weight:800;}
-    .source-box{padding:.9rem 1rem;border-radius:14px;border:1px solid var(--line);background:#FFF;margin:.3rem 0 1rem;}
+    .source-box{padding:.9rem 1rem;border-radius:12px;border:1px solid #2A2D32;background:#0F1012;margin:.3rem 0 1rem;}
+
+    /* dividers */
+    .stApp hr{border-color:#26292E;}
 
     @media(max-width:900px){
       .feature-grid{grid-template-columns:1fr 1fr;}
     }
     @media(max-width:768px){
-      .block-container{padding-left:.8rem;padding-right:.8rem;padding-top:1rem;}
-      .stApp h1{font-size:1.5rem!important;}
-      .hero{padding:23px 21px;border-radius:16px;}
-      .hero-title{font-size:23px;}
+      .block-container{padding-left:.8rem;padding-right:.8rem;padding-top:.9rem;}
+      .stApp h1{font-size:1.55rem!important;}
+      .hero{padding:24px 21px;border-radius:14px;}
+      .hero-title{font-size:27px;}
       .feature-grid{grid-template-columns:1fr;}
-      [data-testid="stMetric"]{padding:14px 16px;}
+      [data-testid="stMetric"]{padding:15px 16px;}
     }
     </style>''', unsafe_allow_html=True)
 
@@ -1056,16 +1118,17 @@ def render_managed_offices():
 def main():
     configure_page()
     with st.sidebar:
-        st.header('📂 전국입주 DB')
-        page = st.radio('메뉴', ['🏠 홈', '🏢 아파트 입주 DB', '🏘️ 신규 부동산 DB', '🏭 지식산업센터 DB', '📒 애드플래닝 관리업체', '🔎 블로그 광고 오류 검출'], key='main_page')
+        st.header('APT-SUNHO')
+        st.caption('REAL ESTATE DATA PLATFORM')
+        page = st.radio('메뉴', ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB', '관리업체 정보', '블로그 광고 검출'], key='main_page')
         st.divider()
 
-    if page == '🏠 홈':
+    if page == '홈':
         st.markdown('''
         <div class="hero">
-          <div class="hero-kicker">AD PLANNING · REAL ESTATE DATA</div>
+          <div class="hero-kicker">REAL ESTATE DATA PLATFORM</div>
           <div class="hero-title">전국입주 DB</div>
-          <div class="hero-sub">아파트 입주 예정, 신규 부동산, 지식산업센터, 관리업체 데이터를 한 곳에서 빠르게 확인하는 업무용 데이터 대시보드입니다.</div>
+          <div class="hero-sub">전국 입주·부동산 통합 데이터 플랫폼. 아파트 입주 일정부터 신규 부동산, 지식산업센터, 관리업체 정보까지 한눈에 빠르게 확인하세요.</div>
         </div>
         ''', unsafe_allow_html=True)
         c1, c2, c3, c4 = st.columns(4)
@@ -1075,22 +1138,22 @@ def main():
         c4.metric('관리업체', 'READY')
         st.markdown('''
         <div class="feature-grid">
-          <div class="feature-card"><div class="feature-icon">🏢</div><div class="feature-title">입주 예정 데이터</div><div class="feature-desc">지역·입주월·단지 기준으로 필요한 아파트 정보를 빠르게 필터링합니다.</div></div>
-          <div class="feature-card"><div class="feature-icon">🏘️</div><div class="feature-title">신규 부동산 DB</div><div class="feature-desc">신규 등록 부동산 정보를 별도 데이터셋으로 조회하고 활용할 수 있습니다.</div></div>
-          <div class="feature-card"><div class="feature-icon">🏭</div><div class="feature-title">지식산업센터</div><div class="feature-desc">전국 지식산업센터 데이터를 공식 출처 검증 상태와 함께 관리합니다.</div></div>
-          <div class="feature-card"><div class="feature-icon">📒</div><div class="feature-title">관리업체</div><div class="feature-desc">애드플래닝 관리업체와 담당 정보를 업무 흐름에 맞게 확인합니다.</div></div>
-          <div class="feature-card"><div class="feature-icon">🔎</div><div class="feature-title">광고 오류 검출</div><div class="feature-desc">블로그 매물 광고의 필수 항목 누락과 오류 가능성을 빠르게 점검합니다.</div></div>
-          <div class="feature-card"><div class="feature-icon">⚡</div><div class="feature-title">빠른 로딩</div><div class="feature-desc">선택한 메뉴의 데이터만 불러와 초기 접속 부담을 줄였습니다.</div></div>
+          <div class="feature-card"><div class="line-icon">APT</div><div class="feature-title">입주 예정 데이터</div><div class="feature-desc">지역·입주월·단지 기준으로 아파트 입주 데이터를 빠르게 필터링합니다.</div></div>
+          <div class="feature-card"><div class="line-icon">NEW</div><div class="feature-title">신규 부동산 DB</div><div class="feature-desc">신규 등록 부동산 정보를 별도 데이터셋으로 조회하고 활용합니다.</div></div>
+          <div class="feature-card"><div class="line-icon">KIC</div><div class="feature-title">지식산업센터</div><div class="feature-desc">전국 지식산업센터 데이터를 공식 출처 검증 상태와 함께 관리합니다.</div></div>
+          <div class="feature-card"><div class="line-icon">MGT</div><div class="feature-title">관리업체 정보</div><div class="feature-desc">애드플래닝 관리업체와 담당 정보를 업무 흐름에 맞게 확인합니다.</div></div>
+          <div class="feature-card"><div class="line-icon">ADS</div><div class="feature-title">광고 오류 검출</div><div class="feature-desc">블로그 매물 광고의 필수 항목 누락과 오류 가능성을 점검합니다.</div></div>
+          <div class="feature-card"><div class="line-icon">SYS</div><div class="feature-title">빠른 데이터 로딩</div><div class="feature-desc">선택한 메뉴의 데이터만 불러와 초기 접속 부담을 줄였습니다.</div></div>
         </div>
         ''', unsafe_allow_html=True)
         st.info('왼쪽 메뉴에서 원하는 기능을 선택하세요. 필요한 데이터만 불러오도록 구성되어 있습니다.')
-    elif page == '🏢 아파트 입주 DB':
+    elif page == '아파트 입주 DB':
         render_apartment_db()
-    elif page == '🏘️ 신규 부동산 DB':
+    elif page == '신규 부동산 DB':
         render_broker_db()
-    elif page == '🏭 지식산업센터 DB':
+    elif page == '지식산업센터 DB':
         render_kic_db()
-    elif page == '🔎 블로그 광고 오류 검출':
+    elif page == '블로그 광고 검출':
         from blog_checker import render_blog_checker
         render_blog_checker()
     else:
