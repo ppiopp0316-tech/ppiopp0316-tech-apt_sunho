@@ -739,10 +739,14 @@ def render_apartment_db():
     frames = [x for x in [s, cached] if isinstance(x, pd.DataFrame) and not x.empty]
 
     api_key = get_api_key()
-    if not api_key:
-        st.warning('현재 Render 서버에 청약홈 API 키가 없어 실시간 갱신은 LH 자료만 반영됩니다. 전국 입주 DB 전체 갱신이 아닙니다.')
     refresh_live = st.button('🔄 최신 공식자료 실시간 갱신', key='apt_live_refresh')
-    if refresh_live or not frames:
+
+    # 청약홈 키가 있으면 저장 스냅샷에만 의존하지 않고 공식 API 데이터를 자동으로 합친다.
+    # API 호출은 1시간 캐시되어 화면을 다시 그릴 때마다 실제 요청이 반복되지는 않는다.
+    if api_key:
+        if refresh_live:
+            fetch_applyhome.clear()
+            fetch_lh.clear()
         with st.spinner('최신 공식자료 확인 중...'):
             try:
                 a = fetch_applyhome(api_key)
@@ -752,12 +756,20 @@ def render_apartment_db():
                 l = fetch_lh()
             except Exception as e:
                 l = pd.DataFrame(); errs.append(f'LH: {e}')
-        if not api_key:
-            errs.append('청약홈 API 키 미설정: 청약홈 실시간 데이터는 포함되지 않았습니다.')
         live_frames = [x for x in [a, l] if isinstance(x, pd.DataFrame) and not x.empty]
         frames = live_frames + frames
+        st.caption('✅ 청약홈·LH 공식자료를 자동 반영 중입니다. 버튼을 누르면 캐시를 비우고 즉시 다시 조회합니다.')
     else:
-        st.caption('⚡ 빠른 모드 · 저장된 최신 DB를 즉시 표시합니다. 필요할 때만 위 버튼으로 공식자료를 실시간 확인하세요.')
+        st.warning('현재 Render 서버에 청약홈 API 키가 없어 저장 DB와 LH 자료만 표시됩니다.')
+        if refresh_live or not frames:
+            with st.spinner('LH 최신 공식자료 확인 중...'):
+                try:
+                    l = fetch_lh()
+                except Exception as e:
+                    l = pd.DataFrame(); errs.append(f'LH: {e}')
+            if isinstance(l, pd.DataFrame) and not l.empty:
+                frames = [l] + frames
+            errs.append('청약홈 API 키 미설정: 청약홈 실시간 데이터는 포함되지 않았습니다.')
 
     if not frames:
         st.error('입주정보를 불러오지 못했습니다.')
