@@ -461,7 +461,8 @@ def guess_sigungu(a):
 def fetch_applyhome(key):
     if not key:
         return pd.DataFrame()
-    start = '2025-01-01'
+    # 미래 입주 단지는 모집공고가 수년 전에 나온 경우가 있어 최근 5년 공고까지 조회한다.
+    start = f'{date.today().year - 5}-01-01'
     end = date.today().strftime('%Y-%m-%d')
     rows = []
     for page in range(1, 51):
