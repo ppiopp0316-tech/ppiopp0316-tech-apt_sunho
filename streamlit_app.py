@@ -278,28 +278,87 @@ def configure_page():
     }
 
     /* Native widgets */
-    .stApp [data-baseweb="select"] > div,
-    .stApp [data-baseweb="input"],
-    .stApp [data-baseweb="base-input"],
-    .stApp textarea{
+    .stApp [data-baseweb="select"] > div{
       border-radius:8px!important;
-      border-color:#303030!important;
-      background:#0B0B0B!important;
-      color:#fff!important;
+      border:1px solid #D8D8D8!important;
+      background:#FFFFFF!important;
+      color:#111111!important;
       box-shadow:none!important;
     }
-    .stApp input,.stApp textarea{color:#fff!important;}
+    .stApp [data-baseweb="select"] *{
+      color:#111111!important;
+      fill:#111111!important;
+    }
+    .stApp [data-baseweb="input"],
+    .stApp [data-baseweb="base-input"]{
+      border-radius:8px!important;
+      border:1px solid #D8D8D8!important;
+      background:#FFFFFF!important;
+      color:#111111!important;
+      box-shadow:none!important;
+    }
+    .stApp input{
+      background:#FFFFFF!important;
+      color:#111111!important;
+      -webkit-text-fill-color:#111111!important;
+      caret-color:#111111!important;
+    }
+    .stApp input::placeholder{
+      color:#8A8A8A!important;
+      -webkit-text-fill-color:#8A8A8A!important;
+      opacity:1!important;
+    }
+    .stApp textarea{
+      border-radius:8px!important;
+      border:1px solid #303030!important;
+      background:#0B0B0B!important;
+      color:#FFFFFF!important;
+      -webkit-text-fill-color:#FFFFFF!important;
+      box-shadow:none!important;
+    }
+    .stApp textarea::placeholder{
+      color:#888!important;
+      -webkit-text-fill-color:#888!important;
+      opacity:1!important;
+    }
+    .stApp [data-baseweb="popover"],
+    .stApp [role="listbox"]{
+      background:#FFFFFF!important;
+    }
+    .stApp [data-baseweb="popover"] *,
+    .stApp [role="listbox"] *,
+    .stApp [role="option"] *{
+      color:#111111!important;
+      fill:#111111!important;
+    }
+
+    /* Remove Streamlit's default top white bar / toolbar */
+    header[data-testid="stHeader"]{
+      background:#050505!important;
+      height:0!important;
+      min-height:0!important;
+    }
+    div[data-testid="stToolbar"],
+    div[data-testid="stDecoration"],
+    div[data-testid="stStatusWidget"]{
+      display:none!important;
+    }
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"]{
+      background:#050505!important;
+    }
+
     .stApp .stDownloadButton button,.stApp .stButton button,.stApp .stLinkButton a{
       border-radius:8px;
       border:1px solid #343434;
       background:#0B0B0B;
-      color:#F4F4F4;
+      color:#F4F4F4!important;
       font-weight:700;
       min-height:40px;
       box-shadow:none;
     }
     .stApp .stDownloadButton button:hover,.stApp .stButton button:hover,.stApp .stLinkButton a:hover{
-      background:#141414;border-color:#555;color:#fff;
+      background:#141414;border-color:#555;color:#fff!important;
     }
     .stApp button[kind="primary"]{
       background:#fff!important;color:#050505!important;border-color:#fff!important;
@@ -314,7 +373,7 @@ def configure_page():
       border-radius:8px;border:1px solid #2C2C2C;background:#0A0A0A!important;
     }
 
-    /* Prevent white-on-white text on desktop/native Streamlit surfaces */
+    /* Links on light native surfaces stay dark; dark custom cards stay white */
     .stApp a{color:#111!important;}
     .stApp a:hover{color:#000!important;text-decoration:underline;}
     .stApp .apt-name a,.stApp .broker-name a,
@@ -323,23 +382,7 @@ def configure_page():
       color:#fff!important;
     }
     .stApp [data-testid="stDataFrame"] a,
-    .stApp [data-testid="stTable"] a,
-    .stApp [data-testid="stMarkdownContainer"] div[style*="background-color: white"] a,
-    .stApp [data-testid="stMarkdownContainer"] div[style*="background-color:#fff"] a{
-      color:#111!important;
-    }
-    .stApp [data-baseweb="popover"] *,
-    .stApp [role="listbox"] *,
-    .stApp [role="option"] *{
-      color:#111!important;
-    }
-    .stApp [data-baseweb="popover"],
-    .stApp [role="listbox"]{
-      background:#fff!important;
-    }
-    .stApp [data-baseweb="popover"] svg,
-    .stApp [role="listbox"] svg{
-      fill:#111!important;
+    .stApp [data-testid="stTable"] a{
       color:#111!important;
     }
 
