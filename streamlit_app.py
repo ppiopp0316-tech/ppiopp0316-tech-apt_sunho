@@ -680,35 +680,43 @@ def render_apartment_db():
     api_key = get_api_key()
     refresh_live = st.button('🔄 최신 공식자료 실시간 갱신', key='apt_live_refresh')
 
-    # 청약홈 키가 있으면 저장 스냅샷에만 의존하지 않고 공식 API 데이터를 자동으로 합친다.
-    # API 호출은 1시간 캐시되어 화면을 다시 그릴 때마다 실제 요청이 반복되지는 않는다.
-    if api_key:
-        if refresh_live:
-            fetch_applyhome.clear()
-            fetch_lh.clear()
+    # 첫 화면은 저장 DB로 즉시 표시하고, 공식 API는 사용자가 갱신 버튼을 눌렀을 때만 호출한다.
+    # 한번 불러온 결과는 세션에 보관해서 연도/지역/월 필터를 바꿀 때 재호출하지 않는다.
+    live_key = 'apt_live_official_df'
+
+    if refresh_live:
+        if not api_key:
+            st.warning('청약홈 API 키가 없어 청약홈 실시간 갱신은 실행할 수 없습니다.')
         with st.spinner('최신 공식자료 확인 중...'):
-            try:
-                a = fetch_applyhome(api_key)
-            except Exception as e:
-                a = pd.DataFrame(); errs.append(f'청약홈: {e}')
-            try:
-                l = fetch_lh()
-            except Exception as e:
-                l = pd.DataFrame(); errs.append(f'LH: {e}')
-        live_frames = [x for x in [a, l] if isinstance(x, pd.DataFrame) and not x.empty]
-        frames = live_frames + frames
-        st.caption('✅ 청약홈·LH 공식자료를 자동 반영 중입니다. 버튼을 누르면 캐시를 비우고 즉시 다시 조회합니다.')
-    else:
-        st.warning('현재 Render 서버에 청약홈 API 키가 없어 저장 DB와 LH 자료만 표시됩니다.')
-        if refresh_live or not frames:
-            with st.spinner('LH 최신 공식자료 확인 중...'):
+            live_parts = []
+            if api_key:
                 try:
-                    l = fetch_lh()
+                    fetch_applyhome.clear()
+                    a = fetch_applyhome(api_key)
+                    if isinstance(a, pd.DataFrame) and not a.empty:
+                        live_parts.append(a)
                 except Exception as e:
-                    l = pd.DataFrame(); errs.append(f'LH: {e}')
-            if isinstance(l, pd.DataFrame) and not l.empty:
-                frames = [l] + frames
-            errs.append('청약홈 API 키 미설정: 청약홈 실시간 데이터는 포함되지 않았습니다.')
+                    errs.append(f'청약홈: {e}')
+            try:
+                fetch_lh.clear()
+                l = fetch_lh()
+                if isinstance(l, pd.DataFrame) and not l.empty:
+                    live_parts.append(l)
+            except Exception as e:
+                errs.append(f'LH: {e}')
+
+        if live_parts:
+            st.session_state[live_key] = pd.concat(live_parts, ignore_index=True).fillna('')
+            st.success('최신 공식자료 갱신 완료')
+        else:
+            st.session_state.pop(live_key, None)
+
+    live_cached = st.session_state.get(live_key)
+    if isinstance(live_cached, pd.DataFrame) and not live_cached.empty:
+        frames = [live_cached] + frames
+        st.caption('⚡ 최신 공식자료 캐시 사용 중 · 검색조건 변경 시 다시 조회하지 않습니다.')
+    else:
+        st.caption('⚡ 빠른 시작 모드 · 저장된 DB를 먼저 표시합니다. 최신 자료가 필요할 때 위 갱신 버튼을 누르세요.')
 
     if not frames:
         st.error('입주정보를 불러오지 못했습니다.')
