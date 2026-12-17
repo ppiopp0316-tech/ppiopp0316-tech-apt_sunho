@@ -314,6 +314,35 @@ def configure_page():
       border-radius:8px;border:1px solid #2C2C2C;background:#0A0A0A!important;
     }
 
+    /* Prevent white-on-white text on desktop/native Streamlit surfaces */
+    .stApp a{color:#111!important;}
+    .stApp a:hover{color:#000!important;text-decoration:underline;}
+    .stApp .apt-name a,.stApp .broker-name a,
+    [data-testid="stSidebar"] a,
+    .stApp .stLinkButton a{
+      color:#fff!important;
+    }
+    .stApp [data-testid="stDataFrame"] a,
+    .stApp [data-testid="stTable"] a,
+    .stApp [data-testid="stMarkdownContainer"] div[style*="background-color: white"] a,
+    .stApp [data-testid="stMarkdownContainer"] div[style*="background-color:#fff"] a{
+      color:#111!important;
+    }
+    .stApp [data-baseweb="popover"] *,
+    .stApp [role="listbox"] *,
+    .stApp [role="option"] *{
+      color:#111!important;
+    }
+    .stApp [data-baseweb="popover"],
+    .stApp [role="listbox"]{
+      background:#fff!important;
+    }
+    .stApp [data-baseweb="popover"] svg,
+    .stApp [role="listbox"] svg{
+      fill:#111!important;
+      color:#111!important;
+    }
+
     .apt-card,.broker-card{background:#090909;border:1px solid #252525;border-radius:9px;padding:17px 18px;margin-bottom:10px;}
     .movein{font-size:.9rem;font-weight:700;color:#dadada;}
     .apt-name,.broker-name{font-size:1.06rem;font-weight:800;margin:6px 0 9px;}
