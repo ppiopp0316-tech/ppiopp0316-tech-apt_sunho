@@ -784,6 +784,18 @@ def render_apartment_db():
     )
     df = df[~lh_block_only].copy()
 
+    # 아파트 입주 DB에서는 임대주택 계열을 제외한다.
+    rental_pattern = (
+        r'행복주택|국민임대|영구임대|통합공공임대|공공임대|장기전세|'
+        r'고령자복지|고령자주택|고령자|일자리연계|일자리|뉴스테이|'
+        r'매입임대|전세임대|임대주택'
+    )
+    rental_rows = (
+        df['단지명'].astype(str).str.contains(rental_pattern, regex=True, na=False)
+        | df['원공고단지명'].astype(str).str.contains(rental_pattern, regex=True, na=False)
+    )
+    df = df[~rental_rows].copy()
+
     df = df.sort_values(['입주예정월', '시도', '단지명'])
     this = pd.Timestamp.today().strftime('%Y-%m')
     m3 = (pd.Timestamp.today() + pd.DateOffset(months=3)).strftime('%Y-%m')
