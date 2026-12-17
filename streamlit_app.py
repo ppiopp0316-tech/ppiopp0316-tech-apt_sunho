@@ -20,7 +20,7 @@ def configure_page():
     st.set_page_config(page_title='전국입주 DB', page_icon='DB', layout='wide')
     st.markdown('''
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
 
     :root{
       --bg:#050505;
@@ -33,11 +33,11 @@ def configure_page():
       --soft:#D8D8D8;
     }
 
-    html, body, [class*="css"]{font-family:'IBM Plex Sans KR',sans-serif;}
+    html, body, [class*="css"]{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
     .stApp{background:#050505;color:var(--text);}
     .block-container{padding-top:1.5rem;padding-bottom:3rem;max-width:1380px;}
-    .stApp h1{font-size:36px!important;font-weight:700!important;letter-spacing:-1.2px;color:#FFF!important;}
-    .stApp h2,.stApp h3{font-weight:700!important;letter-spacing:-.6px;color:#FFF!important;}
+    .stApp h1{font-size:36px!important;font-weight:800!important;letter-spacing:-1.6px;color:#FFF!important;}
+    .stApp h2,.stApp h3{font-weight:700!important;letter-spacing:-.8px;color:#FFF!important;}
     .stApp p,.stApp label,.stApp li{color:#D6D6D6;}
     .stApp [data-testid="stCaptionContainer"]{color:#8F8F8F!important;}
 
@@ -78,7 +78,7 @@ def configure_page():
     }
     .hero-kicker{
       display:block;
-      font-family:'IBM Plex Mono',monospace;
+      font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
       font-size:10px;
       font-weight:600;
       letter-spacing:.24em;
@@ -115,7 +115,7 @@ def configure_page():
       color:#979797!important;
     }
     [data-testid="stMetricValue"],[data-testid="stMetricValue"] div{
-      font-family:'IBM Plex Mono',monospace!important;
+      font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
       font-size:23px!important;
       font-weight:600!important;
       letter-spacing:-.8px;
@@ -147,7 +147,7 @@ def configure_page():
       border:1px solid #383838;
       border-radius:5px;
       color:#DADADA;
-      font-family:'IBM Plex Mono',monospace;
+      font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
       font-size:9px;
       font-weight:600;
       letter-spacing:.08em;
@@ -229,7 +229,7 @@ def configure_page():
       margin-bottom:10px;
       box-shadow:none;
     }
-    .movein{font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:600;color:#DADADA;}
+    .movein{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:.9rem;font-weight:600;color:#DADADA;}
     .apt-name,.broker-name{font-size:1.06rem;font-weight:700;margin:6px 0 9px;}
     .apt-name a,.broker-name a{color:#FFF!important;text-decoration:none;border-bottom:1px solid #4B4B4B;}
     .apt-name a:hover,.broker-name a:hover{border-color:#FFF;}
