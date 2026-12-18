@@ -234,46 +234,6 @@ def render_blog_checker():
                         st.caption(rss_error)
                     if page_error:
                         st.caption(page_error)
-    with st.expander('게시 전 원고·이미지 검사'):
-        draft_title = st.text_input('광고 제목', key='draft_title')
-        draft = st.text_area('광고 원고', key='draft_body')
-        uploads = st.file_uploader('매물 정보표 이미지', type=['png','jpg','jpeg','webp'], accept_multiple_files=True)
-        if st.button('게시 전 검사'):
-            from PIL import Image
-            import numpy as np
-            texts = [draft]
-            incomplete = len(uploads)>8
-            for f in uploads[:8]:
-                try:
-                    if f.size>8_000_000:
-                        raise ValueError('이미지 크기 초과')
-                    with Image.open(f) as im:
-                        if im.width*im.height>20_000_000:
-                            raise ValueError('해상도 초과')
-                        im.thumbnail((2000,2000))
-                        result = get_ocr_reader().readtext(np.asarray(im.convert('RGB')), detail=1)
-                    texts.append('\n'.join(x[1] for x in result if x[2]>=0.35))
-                    incomplete |= not result or any(x[2]<0.35 for x in result)
-                except Exception:
-                    incomplete = True
-            rows, issues, missing, detected = review(draft_title, '\n'.join(texts), kind, incomplete)
-            st.session_state['draft_review_v1'] = (rows,issues,missing,detected,incomplete)
-        if 'draft_review_v1' in st.session_state:
-            rows,issues,missing,detected,incomplete = st.session_state['draft_review_v1']
-            st.caption('매물 유형: '+detected)
-            if issues:
-                hard_issues = [x for x in issues if not x.startswith('값 확인 필요:')]
-                soft_issues = [x for x in issues if x.startswith('값 확인 필요:')]
-                if hard_issues:
-                    st.error(' / '.join(hard_issues))
-                if soft_issues:
-                    st.warning(' / '.join(soft_issues))
-            if incomplete:
-                st.warning('이미지 인식 불완전: 누락 확정 불가')
-            if missing:
-                st.warning(('확인 필요: ' if incomplete else '누락 의심: ')+'·'.join(missing))
-            st.dataframe(pd.DataFrame(rows),hide_index=True)
-
     with st.expander('네이버 부동산 원본 매물 조회 테스트'):
         st.text_input('중개사무소 등록번호', '28185-2024-00136', key='reference_registration')
         st.caption('시범업체: 위너스부동산 · 등록번호는 업체 식별용이며 자동 매물 조회를 보장하지 않습니다.')
