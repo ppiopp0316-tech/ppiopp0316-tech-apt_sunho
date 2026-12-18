@@ -132,6 +132,18 @@ REQUIRED_BLOG_FIELDS = [
     "매물 특징",
 ]
 
+DISPLAY_NAMES = {
+    "건물명": "단지명",
+    "소재지": "주소",
+    "가격": "거래금액",
+    "방 수": "방수",
+    "욕실 수": "욕실수",
+    "주차 가능 여부": "주차가능여부",
+    "총 주차대수": "총주차대수",
+    "사용승인일": "사용승인일",
+    "매물 특징": "매물특징",
+}
+
 
 def _normalize(text):
     text = unicodedata.normalize("NFKC", text or "")
@@ -319,7 +331,7 @@ def review(title, body, kind="자동", incomplete=False):
             result = "값 확인 필요"
         else:
             result = "확인 필요" if incomplete else "누락 의심"
-        rows.append({"항목": key, "기재값": value, "결과": result})
+        rows.append({"항목": DISPLAY_NAMES.get(key, key), "기재값": value, "결과": result, "_key": key})
 
     issues = []
 
@@ -347,6 +359,8 @@ def review(title, body, kind="자동", incomplete=False):
 
     ambiguous = [r["항목"] for r in rows if r["결과"] == "값 확인 필요"]
     missing = [r["항목"] for r in rows if r["결과"] in ("누락 의심", "확인 필요")]
+    for row in rows:
+        row.pop("_key", None)
 
     if ambiguous:
         issues.append("값 확인 필요: " + "·".join(ambiguous))
