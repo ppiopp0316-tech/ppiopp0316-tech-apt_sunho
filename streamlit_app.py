@@ -1402,7 +1402,7 @@ def render_managed_offices():
 
 
 
-PAGES = ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB', '관리업체 정보', '블로그 광고 검출', '작가 제출·검수']
+PAGES = ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB', '관리업체 정보', '블로그 광고 검출']
 
 
 def sync_navigation(source, target):
@@ -1503,9 +1503,6 @@ def main():
     elif page == '블로그 광고 검출':
         from blog_checker import render_blog_checker
         render_blog_checker()
-    elif page == '작가 제출·검수':
-        from writer_submit import render_writer_submission
-        render_writer_submission()
     else:
         render_managed_offices()
 
