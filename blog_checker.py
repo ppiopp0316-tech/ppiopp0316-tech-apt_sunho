@@ -233,14 +233,17 @@ def render_blog_checker():
                     elif not hard_errors and not soft_errors:
                         st.success('현재 검사 기준에서 누락 의심 항목이 없습니다.')
 
-                    check_df = pd.DataFrame(checks)
-                    def _highlight_missing(row):
-                        if row.get('결과') == '누락 의심':
-                            return ['background-color: #ff4b4b; color: white; font-weight: 700'] * len(row)
-                        if row.get('결과') == '값 확인 필요':
+                    problem_rows = [
+                        row for row in checks
+                        if row.get('결과') in ('누락 의심', '확인 필요', '값 확인 필요')
+                    ]
+                    if problem_rows:
+                        problem_df = pd.DataFrame(problem_rows)
+                        def _highlight_problem(row):
+                            if row.get('결과') == '누락 의심':
+                                return ['background-color: #ff4b4b; color: white; font-weight: 700'] * len(row)
                             return ['background-color: #ffd166; color: black'] * len(row)
-                        return [''] * len(row)
-                    st.dataframe(check_df.style.apply(_highlight_missing, axis=1), hide_index=True)
+                        st.dataframe(problem_df.style.apply(_highlight_problem, axis=1), hide_index=True)
                     if rss_error:
                         st.caption(rss_error)
                     if page_error:
@@ -481,17 +484,26 @@ def render_blog_checker():
         a.metric('확인 목록',len(df))
         b.metric('오류 후보',int((df['상태']=='오류 후보').sum()))
         c.metric('추가 확인',int(df['상태'].str.contains('확인 필요').sum()))
-        only = st.checkbox('확인 완료 제외', True)
-        show = df[df['상태']!='본문·이미지 확인 완료'] if only else df
-        st.dataframe(show.drop(columns=['검사 상세']), hide_index=True, column_config={'원문':st.column_config.LinkColumn('원문'), '검토사항':st.column_config.TextColumn('검토사항', width='large')})
-        with st.expander('검사 상세 정보'):
-            st.dataframe(show[['게시글','검사 상세']], hide_index=True)
-        try:
-            safe = show.copy()
+        show = df[df['상태']!='본문·이미지 확인 완료'].copy()
+        if show.empty:
+            st.success('누락 또는 오류 후보가 없습니다.')
+        else:
+            keep_cols = [col for col in ['게시글','게시일(KST)','상태','검토사항','원문'] if col in show.columns]
+            st.dataframe(
+                show[keep_cols],
+                hide_index=True,
+                column_config={
+                    '원문': st.column_config.LinkColumn('원문'),
+                    '검토사항': st.column_config.TextColumn('검토사항', width='large')
+                }
+            )
+        if not show.empty:
+            try:
+                safe = show.copy()
             for col in safe.columns:
                 safe[col] = safe[col].map(lambda x: "'" + x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x)
             buf = io.BytesIO()
-            safe.to_excel(buf, engine='openpyxl', index=False)
-            st.download_button('엑셀 다운로드',buf.getvalue(),'blog_check.xlsx')
-        except Exception:
-            st.warning('엑셀 생성 실패. 검사 결과는 위 표에서 확인할 수 있습니다.')
+                safe.to_excel(buf, engine='openpyxl', index=False)
+                st.download_button('엑셀 다운로드',buf.getvalue(),'blog_check.xlsx')
+            except Exception:
+                st.warning('엑셀 생성 실패. 검사 결과는 위 표에서 확인할 수 있습니다.')
