@@ -113,8 +113,8 @@ def inspect_images(nodes):
     return '\n'.join(texts), done, failed
 
 
-def extract_rss_content(item):
-    """Extract public text/images embedded in a Naver Blog RSS item."""
+def extract_rss_content(item, include_images=True):
+    """Extract public RSS text; run image OCR only when explicitly needed."""
     candidates = []
     for child in list(item):
         local = child.tag.split('}')[-1].lower()
@@ -126,10 +126,11 @@ def extract_rss_content(item):
     try:
         node = html.fromstring(raw)
         text = '\n'.join(x.strip() for x in node.xpath('//text()') if x.strip())
+        if not include_images:
+            return text.strip(), 0, 0
         image_text, done, failed = inspect_images(node)
         return (text + '\n' + image_text).strip(), done, failed
     except Exception:
-        # Some feeds contain plain text rather than HTML.
         return re.sub(r'<[^>]+>', ' ', raw).strip(), 0, 0
 
 
@@ -173,11 +174,9 @@ def render_blog_checker():
                     if rss_item is not None:
                         title = rss_item.findtext('title', '') or ''
                         published = rss_item.findtext('pubDate', '') or ''
-                        rss_text, rss_done, rss_failed = extract_rss_content(rss_item)
+                        rss_text, _, _ = extract_rss_content(rss_item, include_images=False)
                         if rss_text:
                             combined_parts.append(rss_text)
-                            done += rss_done
-                            failed += rss_failed
                             sources.append('공개 RSS')
                     else:
                         rss_error = '현재 RSS 목록에서 해당 글을 찾지 못함'
@@ -189,12 +188,10 @@ def render_blog_checker():
                     doc = html.fromstring(get_public('https://m.blog.naver.com/' + blog_id + '/' + log_no))
                     nodes = doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," se-main-container ") or @id="postViewArea"]')
                     if nodes:
-                        page_body = '\n'.join(x.strip() for x in nodes[0].xpath('.//text()') if x.strip())
-                        image_text, page_done, page_failed = inspect_images(nodes[0])
-                        if page_body or image_text:
-                            combined_parts.append(page_body + '\n' + image_text)
-                            done += page_done
-                            failed += page_failed
+                        page_node = nodes[0]
+                        page_body = '\n'.join(x.strip() for x in page_node.xpath('.//text()') if x.strip())
+                        if page_body:
+                            combined_parts.append(page_body)
                             sources.append('모바일 공개 본문')
                     else:
                         page_error = '모바일 본문 영역 미확인'
@@ -209,7 +206,27 @@ def render_blog_checker():
                     if page_error:
                         st.caption(page_error)
                 else:
-                    checks, errors, missing, detected = review(title, combined, kind, bool(failed))
+                    checks, errors, missing, detected = review(title, combined, kind, False)
+                    if missing or errors:
+                        ocr_text = ''
+                        try:
+                            if 'page_node' in locals():
+                                image_text, page_done, page_failed = inspect_images(page_node)
+                                ocr_text += '\n' + image_text
+                                done += page_done
+                                failed += page_failed
+                            elif rss_item is not None:
+                                rss_with_images, rss_done, rss_failed = extract_rss_content(rss_item, include_images=True)
+                                ocr_text += '\n' + rss_with_images
+                                done += rss_done
+                                failed += rss_failed
+                        except Exception:
+                            failed += 1
+                        if ocr_text.strip():
+                            combined += ocr_text
+                            checks, errors, missing, detected = review(title, combined, kind, bool(failed))
+                            if done:
+                                sources.append('이미지 OCR')
                     hard_errors = [x for x in errors if not x.startswith('값 확인 필요:')]
                     soft_errors = [x for x in errors if x.startswith('값 확인 필요:')]
                     st.success('검사 원문 확보: ' + ' + '.join(sources))
@@ -420,26 +437,39 @@ def render_blog_checker():
             if len(path)==2 and path[0]==blog_id and path[1].isdigit():
                 try:
                     combined_parts = []
-                    rss_text, rss_done, rss_failed = extract_rss_content(item)
+                    rss_text, _, _ = extract_rss_content(item, include_images=False)
                     if rss_text:
                         combined_parts.append(rss_text)
-                        done += rss_done
-                        failed += rss_failed
                     try:
                         doc = html.fromstring(get_public('https://m.blog.naver.com/' + blog_id + '/' + path[1]))
                         nodes = doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," se-main-container ") or @id="postViewArea"]')
                         if nodes:
-                            body = '\n'.join(nodes[0].xpath('.//text()'))
-                            image_text, page_done, page_failed = inspect_images(nodes[0])
-                            combined_parts.append(body + '\n' + image_text)
-                            done += page_done
-                            failed += page_failed
+                            page_node = nodes[0]
+                            body = '\n'.join(page_node.xpath('.//text()'))
+                            combined_parts.append(body)
                     except Exception:
                         pass
                     combined = '\n'.join(x for x in combined_parts if x.strip())
                     if len(combined.strip()) < 20:
                         raise ValueError('공개 RSS 및 본문 텍스트 부족')
-                    checks, errors, missing, detected = review(title, combined, kind, bool(failed))
+                    checks, errors, missing, detected = review(title, combined, kind, False)
+                    if missing or errors:
+                        try:
+                            if 'page_node' in locals():
+                                image_text, page_done, page_failed = inspect_images(page_node)
+                                if image_text:
+                                    combined += '\n' + image_text
+                                done += page_done
+                                failed += page_failed
+                            else:
+                                rss_with_images, rss_done, rss_failed = extract_rss_content(item, include_images=True)
+                                if rss_with_images:
+                                    combined += '\n' + rss_with_images
+                                done += rss_done
+                                failed += rss_failed
+                            checks, errors, missing, detected = review(title, combined, kind, bool(failed))
+                        except Exception:
+                            failed += 1
                     hard_errors = [x for x in errors if not x.startswith('값 확인 필요:')]
                     soft_errors = [x for x in errors if x.startswith('값 확인 필요:')]
                     if hard_errors or (missing and not failed):
@@ -500,9 +530,9 @@ def render_blog_checker():
         if not show.empty:
             try:
                 safe = show.copy()
-            for col in safe.columns:
-                safe[col] = safe[col].map(lambda x: "'" + x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x)
-            buf = io.BytesIO()
+                for col in safe.columns:
+                    safe[col] = safe[col].map(lambda x: "'" + x if isinstance(x,str) and x.startswith(('=','+','-','@')) else x)
+                buf = io.BytesIO()
                 safe.to_excel(buf, engine='openpyxl', index=False)
                 st.download_button('엑셀 다운로드',buf.getvalue(),'blog_check.xlsx')
             except Exception:
