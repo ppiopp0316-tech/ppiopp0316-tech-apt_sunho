@@ -19,7 +19,7 @@ services:
 # redeploy-trigger: 2026-12-18-missing-only
 
   - type: web
-    name: adplanning-writer-review
+    name: adplanning-blog-check
     runtime: docker
     plan: free
     region: singapore
