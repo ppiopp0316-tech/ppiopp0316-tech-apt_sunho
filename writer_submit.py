@@ -113,8 +113,8 @@ def render_writer_submission():
 
     with st.form('writer_submission_form'):
         c1, c2 = st.columns(2)
-        writer_name = c1.text_input('작가명', placeholder='예: 류지혜')
-        office_name = c2.text_input('업체명', placeholder='예: 더송도')
+        writer_name = c1.text_input('작가명', placeholder='예: 홍길동')
+        office_name = c2.text_input('업체명', placeholder='예: 애드플래닝')
         post_url = st.text_input(
             '완성된 네이버 게시글 주소',
             placeholder='https://blog.naver.com/아이디/게시글번호',
