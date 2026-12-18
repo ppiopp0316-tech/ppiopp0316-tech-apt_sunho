@@ -145,7 +145,7 @@ def render_blog_checker():
     st.title('🔎 블로그 광고 오류 검출')
     from ad_review_rules import review
     st.caption('애드플래닝 내부 작성 기준 · 법정 필수사항 확정 판정 아님')
-    kind = '자동'
+    kind = st.selectbox('매물 유형', ['자동','주거','비주거'], key='ad_review_kind')
 
     with st.expander('개별 네이버 게시글 주소 검사', expanded=True):
         post_url = st.text_input(
@@ -234,10 +234,140 @@ def render_blog_checker():
                         st.caption(rss_error)
                     if page_error:
                         st.caption(page_error)
-    st.markdown('### 블로그 전체 검사')
-    st.caption('공개 RSS와 본문·이미지를 기준으로 최근 게시글을 검사합니다.')
+    with st.expander('네이버 부동산 원본 매물 조회 테스트'):
+        st.text_input('중개사무소 등록번호', '28185-2024-00136', key='reference_registration')
+        st.caption('시범업체: 위너스부동산 · 등록번호는 업체 식별용이며 자동 매물 조회를 보장하지 않습니다.')
+        article = st.text_input('네이버 매물번호', '2667553983', key='reference_article')
+        if st.button('네이버 부동산 접속 테스트'):
+            if not re.fullmatch(r'\d{5,15}', article.strip()):
+                st.error('숫자로 된 매물번호를 입력하세요.')
+            else:
+                target = 'https://fin.land.naver.com/articles/' + article.strip()
+                try:
+                    from urllib.parse import urljoin, urlsplit
+                    current = target
+                    for hop in range(5):
+                        with requests.get(current, timeout=(5,15), allow_redirects=False, stream=True) as resp:
+                            st.write(f'응답 {hop+1}: HTTP {resp.status_code}')
+                            if resp.status_code in (301,302,303,307,308):
+                                location = resp.headers.get('Location')
+                                if not location:
+                                    st.warning('이동 주소 없음')
+                                    break
+                                dest = urljoin(current, location)
+                                parsed = urlsplit(dest)
+                                st.write('이동 대상:', parsed.hostname, parsed.path)
+                                if parsed.scheme != 'https' or parsed.netloc not in ('fin.land.naver.com','land.naver.com','new.land.naver.com','m.land.naver.com'):
+                                    st.warning('외부 또는 인증 페이지 이동: 자동 조회 중단')
+                                    break
+                                current = dest
+                                continue
+                            if resp.status_code == 200:
+                                st.info('최종 페이지 응답 성공')
+                                data = bytearray()
+                                for chunk in resp.iter_content(65536):
+                                    data.extend(chunk)
+                                    if len(data)>5_000_000:
+                                        break
+                                raw = bytes(data[:5_000_000]).decode(resp.encoding or 'utf-8', errors='replace')
+                                doc = html.fromstring(raw)
+                                visible = ' '.join(doc.xpath('//body//text()[not(ancestor::script) and not(ancestor::style)]'))
+                                if '페이지를 찾을 수 없습니다' in visible:
+                                    st.warning('페이지 오류 화면: HTTP 200이어도 정상 조회가 아닙니다.')
+                                keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
+                                st.write('매물번호 포함 여부(HTML):', article.strip() in raw)
+                                st.write('화면 텍스트에서 발견된 항목:', ', '.join(k for k in keys if k in visible) or '없음')
+                                st.write('응답 크기:', len(data), 'bytes')
+                                st.write('페이지 제목:', doc.xpath('string(//title)')[:150])
+                                st.caption('항목명이나 매물번호가 있어도 실제 매물값 추출 성공을 의미하지 않습니다.')
+                            else:
+                                st.warning('최종 페이지 접근 실패 또는 제한')
+                            break
+                    else:
+                        st.warning('주소 이동 횟수 초과')
+                except requests.RequestException as exc:
+                    st.warning('접속 실패: ' + str(exc))
+                st.markdown('[브라우저에서 원본 매물 열기](' + target + ')')
+
+    with st.expander('네이버 부동산 브라우저 조회 테스트'):
+        st.caption('공개 화면만 조회합니다. 인증 또는 접근 제한이 나타나면 중단합니다.')
+        mode = st.radio('조회 대상', ['개별 매물','중개업체 지도 URL','네이버 부동산 메인','기존 네이버 부동산'], key='browser_target_mode')
+        office_url = st.text_input('중개업체 지도 URL', 'https://fin.land.naver.com/map?center=3z2BgB-2AErDo&zoom=14&tradeTypes=A1&realEstateTypes=A01-A04-B01&showRealtors=true&layer=NobwRAlgJmBcYCcCmBDANgFwPYIPpSQxQjTABowAHFBFAWwGc5xl1sEBJGeARgHUGAKwAMAUQAcAaQBqAYTABfCg1QIAxgAsACjXpNY4NVjqU0SAB4A5AK50ARkgRweAJgDsPAMwBWCjQwQamYAKrQEwQCelEj6YACCPIoUyBjWCAB2KHZmcBgI1kgKALpAA', key='browser_office_url')
+        office_name = st.text_input('검색할 중개사무소 상호', '위너스부동산공인중개사사무소', key='browser_search_office')
+        search_office = st.checkbox('메인 화면에서 중개사무소 검색', value=False)
+        if st.button('브라우저 조회 실행'):
+            if mode == '개별 매물' and not re.fullmatch(r'\d{5,15}', article.strip()):
+                st.error('매물번호를 확인하세요.')
+            else:
+                try:
+                    target = 'https://fin.land.naver.com/articles/'+article.strip() if mode == '개별 매물' else office_url.strip() if mode == '중개업체 지도 URL' else 'https://fin.land.naver.com/' if mode == '네이버 부동산 메인' else 'https://land.naver.com/'
+                    parsed = urlparse(target)
+                    if parsed.scheme != 'https' or parsed.netloc not in ('fin.land.naver.com','land.naver.com') or not (parsed.path in ('/','/map') or re.fullmatch(r'/articles/\d{5,15}', parsed.path)):
+                        raise ValueError('네이버 부동산 공개 지도 또는 매물 주소만 허용됩니다.')
+                    from playwright.sync_api import sync_playwright
+                    import shutil
+                    with sync_playwright() as pw:
+                        executable = shutil.which('chromium') or shutil.which('chromium-browser')
+                        options = {'headless': True}
+                        if executable:
+                            options['executable_path'] = executable
+                        browser = pw.chromium.launch(**options)
+                        try:
+                            page = browser.new_page(viewport={'width': 1280, 'height': 800})
+                            response = page.goto(target, wait_until='domcontentloaded', timeout=25000)
+                            st.write('최종 주소:', page.url)
+                            st.write('HTTP:', response.status if response else '미확인')
+                            if response and response.status in (401,403,429):
+                                st.warning('접근 제한: 조회 중단')
+                            elif urlparse(page.url).hostname not in ('fin.land.naver.com','land.naver.com','new.land.naver.com','m.land.naver.com'):
+                                st.warning('외부 또는 인증 페이지: 조회 중단')
+                            else:
+                                page.wait_for_timeout(5000)
+                                body = page.locator('body').inner_text(timeout=10000)
+                                if re.search(r'접근이 제한|비정상적인 접근|자동입력 방지|로봇이 아닙니다|접근 권한이 없', body):
+                                    st.warning('접근 제한 안내 감지: 조회 중단')
+                                else:
+                                    st.image(page.screenshot(timeout=10000), caption='실제 브라우저 화면')
+                                    st.write('중개업체명 확인:', '위너스부동산' in body)
+                                    st.write('화면 텍스트 일부:', body[:1200])
+                                if search_office and mode in ('네이버 부동산 메인','기존 네이버 부동산') and office_name.strip() and not re.search(r'접근이 제한|비정상적인 접근|자동입력 방지|페이지를 찾을 수 없습니다', body):
+                                    candidates = page.locator('input:visible:not([type=hidden]):not([type=password])')
+                                    found = None
+                                    for idx in range(min(candidates.count(),30)):
+                                        field = candidates.nth(idx)
+                                        hint = ' '.join(field.get_attribute(k) or '' for k in ('placeholder','aria-label','title','name'))
+                                        if re.search(r'검색|단지|주소|search',hint,re.I):
+                                            found = field
+                                            break
+                                    if found is None:
+                                        st.warning('검색 입력창을 찾지 못했습니다.')
+                                    else:
+                                        found.fill(office_name.strip()[:100], timeout=5000)
+                                        found.press('Enter', timeout=5000)
+                                        page.wait_for_timeout(4000)
+                                        body = page.locator('body').inner_text(timeout=10000)
+                                        if re.search(r'접근이 제한|비정상적인 접근|자동입력 방지|로봇이 아닙니다',body):
+                                            st.warning('접근 제한: 검색 중단')
+                                        else:
+                                            st.image(page.screenshot(timeout=10000), caption='검색 결과 화면')
+                                            st.write('검색 후 주소:',page.url)
+                                            st.write('검색 결과 텍스트:',body[:2000])
+                                            st.caption('검색어 표시만으로 업체 매물 목록 확인을 의미하지 않습니다.')
+                                keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
+                                st.write('발견 항목:', ', '.join(k for k in keys if k in body) or '없음')
+                                st.write('매물번호 확인:', article.strip() in body)
+                                st.caption('항목 발견만으로 동일 매물 확인 또는 자동 대조 성공을 의미하지 않습니다.')
+                        finally:
+                            browser.close()
+                except Exception as exc:
+                    st.warning('브라우저 조회 실패: '+str(exc)[:500])
+
+    st.info('블로그 자동 검수와 네이버 부동산 대조는 별도 단계입니다. 현재 네이버 원본 자동 수집은 미연동 상태입니다.')
+    st.caption('공개 RSS 기반 본문 및 이미지 OCR 검사 · 법정 위반 확정 판정 아님')
     url = st.text_input('네이버 블로그 주소', 'https://blog.naver.com/jmy_0333')
     period = st.radio('검사 기간', ['RSS 전체 (최근 공개 목록)', '최근 30일', '최근 90일'], horizontal=True)
+    st.warning('RSS는 전체 과거 글을 보장하지 않습니다. 이미지 OCR은 글당 최대 8장까지 검사하며 최초 실행은 모델 다운로드로 느릴 수 있습니다.')
+    st.caption('서버 부하 방지를 위해 한 번에 최근 RSS 게시글 최대 10건을 검사합니다.')
     if st.button('검사 시작', type='primary'):
         st.session_state.pop('blog_check_rows_v4', None)
         p = urlparse(url.strip())
