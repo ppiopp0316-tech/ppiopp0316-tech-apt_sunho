@@ -16,4 +16,4 @@ services:
       - key: STREAMLIT_BROWSER_GATHER_USAGE_STATS
         value: "false"
 
-# redeploy-trigger: 2026-12-18
+# redeploy-trigger: 2026-12-18-writer-ui
