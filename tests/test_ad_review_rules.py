@@ -95,6 +95,41 @@ class AdReviewRuleRegressionTests(unittest.TestCase):
         self.assertTrue(unseen)
         self.assertTrue(all(row["결과"] == "확인 필요" for row in unseen))
 
+
+    def test_thesongdo_blog_formats_are_recognized(self):
+        body = """
+중개대상물 종류: 아파트
+거래형태: 분양
+분양가: 7억 4200만원
+소재지: 인천 연수구 송도동
+분양 면적: 182.1706m2
+전용 면적: 84.8680m2
+해당층: 탑층
+총층: 42층
+입주가능일: 12월 17일
+준공일: 2017.11
+주차 수: 1229대
+방향: 남
+방 수: 4
+욕실 수: 2
+해당동: 2205동
+관리비: 20만원
+관리비 포함 항목: 공용
+관리비 기준: 월평균
+매물 특징: 탁트인 조망
+대표: 배희수
+등록번호: 가3340-3440호
+중개사무소 주소: 인천 연수구 인천타워대로251
+더송도공인중개사사무소
+TEL: 032-851-1472
+"""
+        rows, issues, missing, detected = self._rows("송도 아파트 분양", body)
+        for key in ("가격", "공급면적", "전용면적", "해당층", "입주가능일",
+                    "총 주차대수", "방향", "등록번호"):
+            self.assertEqual(rows[key]["결과"], "기재 확인", key)
+        self.assertEqual(rows["거래형태"]["기재값"], "분양")
+        self.assertNotIn("가격", missing)
+
     def test_real_consistency_errors_remain_hard_errors(self):
         body = """
 중개대상물 종류: 아파트
