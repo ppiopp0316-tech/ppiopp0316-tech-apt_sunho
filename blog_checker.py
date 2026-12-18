@@ -148,6 +148,139 @@ def render_blog_checker():
     st.caption('애드플래닝 내부 작성 기준 · 법정 필수사항 확정 판정 아님')
     kind = st.selectbox('매물 유형', ['자동','주거','비주거'], key='ad_review_kind')
 
+    with st.expander('카톡 복붙 일괄 검사', expanded=True):
+        kakao_text = st.text_area(
+            '카톡 내용을 그대로 붙여넣기',
+            placeholder='[류지혜] [오후 12:22] https://blog.naver.com/nongeursup/224450054914 더송도\n[류지혜] [오후 12:22] https://blog.naver.com/lbavpdlwl/224451031811 세인',
+            key='kakao_batch_text',
+            height=140,
+        )
+        st.caption('한 줄에 네이버 블로그 게시글 주소가 있으면 자동으로 추출하고, 주소 뒤의 글자는 업체명으로 사용합니다.')
+        if st.button('카톡 일괄 검사', key='kakao_batch_check', type='primary'):
+            found = []
+            for line in kakao_text.splitlines():
+                m = re.search(r'https://(?:m\.)?blog\.naver\.com/([A-Za-z0-9_-]{1,50})/(\d{5,20})', line)
+                if not m:
+                    continue
+                url_value = m.group(0)
+                trailing = line[m.end():].strip()
+                office_label = re.sub(r'^[\]\)\}\s:：-]+', '', trailing).strip()
+                found.append((url_value, office_label or m.group(1)))
+            if not found:
+                st.error('검사할 네이버 블로그 게시글 주소를 찾지 못했습니다.')
+            else:
+                batch_results = []
+                progress = st.progress(0)
+                for idx, (post_url_value, office_label) in enumerate(found):
+                    parsed = urlparse(post_url_value)
+                    parts = parsed.path.strip('/').split('/')
+                    blog_id, log_no = parts[0], parts[1]
+                    title = ''
+                    published = ''
+                    text_parts = []
+                    sources = []
+                    done = failed = 0
+                    rss_item = None
+                    page_node = None
+                    try:
+                        rss_root = ET.fromstring(get_public('https://rss.blog.naver.com/' + blog_id + '.xml'))
+                        rss_item = find_rss_item(rss_root, blog_id, log_no)
+                        if rss_item is not None:
+                            title = rss_item.findtext('title', '') or ''
+                            published = rss_item.findtext('pubDate', '') or ''
+                            rss_text, _, _ = extract_rss_content(rss_item, include_images=False)
+                            if rss_text:
+                                text_parts.append(rss_text)
+                                sources.append('RSS')
+                    except Exception:
+                        pass
+                    try:
+                        doc = html.fromstring(get_public('https://m.blog.naver.com/' + blog_id + '/' + log_no))
+                        nodes = doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," se-main-container ") or @id="postViewArea"]')
+                        if nodes:
+                            page_node = nodes[0]
+                            page_body = '\n'.join(x.strip() for x in page_node.xpath('.//text()') if x.strip())
+                            if page_body:
+                                text_parts.append(page_body)
+                                sources.append('본문')
+                    except Exception:
+                        pass
+
+                    combined = '\n'.join(x for x in text_parts if x.strip())
+                    if len(combined.strip()) < 20:
+                        batch_results.append({
+                            '업체명': office_label,
+                            '게시글': title or '(제목 확인 불가)',
+                            '상태': '확인 필요',
+                            '검토사항': '공개 본문 확보 실패',
+                            '원문': post_url_value,
+                        })
+                        progress.progress((idx+1)/len(found))
+                        continue
+
+                    checks, errors, missing, detected = review(title, combined, '자동', False)
+
+                    # 본문에서 문제가 보일 때만 OCR 실행.
+                    if missing or errors:
+                        try:
+                            if page_node is not None:
+                                image_text, page_done, page_failed = inspect_images(page_node)
+                                if image_text:
+                                    combined += '\n' + image_text
+                                done += page_done
+                                failed += page_failed
+                            elif rss_item is not None:
+                                rss_with_images, rss_done, rss_failed = extract_rss_content(rss_item, include_images=True)
+                                if rss_with_images:
+                                    combined += '\n' + rss_with_images
+                                done += rss_done
+                                failed += rss_failed
+                            checks, errors, missing, detected = review(title, combined, '자동', bool(failed))
+                        except Exception:
+                            failed += 1
+
+                    hard_errors = [x for x in errors if not x.startswith('값 확인 필요:')]
+                    soft_errors = [x for x in errors if x.startswith('값 확인 필요:')]
+                    problems = []
+                    if hard_errors:
+                        problems.extend(hard_errors)
+                    if soft_errors:
+                        problems.extend(soft_errors)
+                    if missing:
+                        problems.append(('확인 필요: ' if failed else '누락 의심: ') + '·'.join(missing))
+
+                    if not problems:
+                        # 정상 글은 결과에서 제외
+                        progress.progress((idx+1)/len(found))
+                        continue
+
+                    status = '오류 후보' if hard_errors or (missing and not failed) else '확인 필요'
+                    batch_results.append({
+                        '업체명': office_label,
+                        '게시글': title or '(제목 확인 불가)',
+                        '상태': status,
+                        '검토사항': ' / '.join(problems),
+                        '원문': post_url_value,
+                    })
+                    progress.progress((idx+1)/len(found))
+
+                if not batch_results:
+                    st.success('누락 또는 오류 후보가 없습니다.')
+                else:
+                    batch_df = pd.DataFrame(batch_results)
+                    def _batch_style(row):
+                        if row.get('상태') == '오류 후보':
+                            return ['background-color: #ff4b4b; color: white; font-weight: 700'] * len(row)
+                        return ['background-color: #ffd166; color: black'] * len(row)
+                    st.dataframe(
+                        batch_df.style.apply(_batch_style, axis=1),
+                        hide_index=True,
+                        column_config={
+                            '원문': st.column_config.LinkColumn('원문'),
+                            '검토사항': st.column_config.TextColumn('검토사항', width='large'),
+                        }
+                    )
+
     with st.expander('개별 네이버 게시글 주소 검사', expanded=True):
         post_url = st.text_input(
             '검사할 게시글 주소',
