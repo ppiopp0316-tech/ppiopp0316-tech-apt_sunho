@@ -17,7 +17,7 @@ APPLYHOME_API = 'https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getAPTLtto
 LH_URL = 'https://apply.lh.or.kr/lhapply/apply/noti/sp/list.do?mi=1042&sUppAisTpCd=06'
 
 def configure_page():
-    st.set_page_config(page_title='전국입주 DB', page_icon='DB', layout='wide')
+    st.set_page_config(page_title='전국입주 DB', page_icon='DB', layout='wide', initial_sidebar_state='auto')
     st.markdown('''
     <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
@@ -36,7 +36,7 @@ def configure_page():
 
     html,body,[class*="css"]{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
     .stApp{background:#050505;color:#fff;}
-    .block-container{padding-top:1.35rem;padding-bottom:3rem;max-width:1450px;}
+    .block-container{padding-top:3.4rem;padding-bottom:3rem;max-width:1450px;}
     .stApp h1,.stApp h2,.stApp h3{color:#fff!important;letter-spacing:-.9px!important;}
     .stApp p,.stApp label,.stApp li{color:#d6d6d6;}
     .stApp [data-testid="stCaptionContainer"]{color:#858585!important;}
@@ -46,8 +46,7 @@ def configure_page():
       background:#070707;
       border-right:1px solid #1D1D1D;
       box-shadow:none;
-      min-width:290px!important;
-      max-width:290px!important;
+      /* The native width and collapsed state must remain under Streamlit control. */
     }
     [data-testid="stSidebar"] > div:first-child{padding-top:1.3rem;}
     [data-testid="stSidebar"] *{color:#f7f7f7!important;}
@@ -332,17 +331,40 @@ def configure_page():
       fill:#111111!important;
     }
 
-    /* Remove Streamlit's default top white bar / toolbar */
+    /* Preserve the native expand control (inside stToolbar) on touch screens
+       and when desktop users collapse the sidebar. Only hide the right-side actions. */
     header[data-testid="stHeader"]{
       background:#050505!important;
-      height:0!important;
-      min-height:0!important;
+      height:3rem!important;
+      min-height:3rem!important;
     }
-    div[data-testid="stToolbar"],
+    div[data-testid="stToolbar"]{
+      display:flex!important;
+      min-height:3rem!important;
+      align-items:center!important;
+    }
+    div[data-testid="stToolbarActions"],
     div[data-testid="stDecoration"],
     div[data-testid="stStatusWidget"]{
       display:none!important;
     }
+    [data-testid="stExpandSidebarButton"],
+    [data-testid="stSidebarCollapseButton"] button{
+      color:#fff!important;
+      min-width:44px!important;
+      min-height:44px!important;
+      background:#171717!important;
+      border:1px solid #414141!important;
+      border-radius:8px!important;
+      touch-action:manipulation;
+    }
+    [data-testid="stExpandSidebarButton"] *,
+    [data-testid="stSidebarCollapseButton"] button *{
+      color:#fff!important;
+      fill:#fff!important;
+    }
+    .st-key-mobile_nav{display:none!important;}
+
     [data-testid="stAppViewContainer"],
     [data-testid="stMain"]{
       background:#050505!important;
@@ -400,8 +422,23 @@ def configure_page():
       .metric-grid,.quick-grid{grid-template-columns:1fr 1fr;}
       .recent-head,.recent-row{grid-template-columns:90px 1fr 1.2fr 110px 140px;}
     }
-    @media(max-width:760px){
-      [data-testid="stSidebar"]{min-width:260px!important;max-width:260px!important;}
+    @media(max-width:820px){
+      .block-container{padding:3.5rem 1rem 2rem!important;}
+      .st-key-mobile_nav{
+        display:flex!important;
+        flex-direction:column!important;
+        border:1px solid #343434;
+        background:#0C0C0C;
+        border-radius:12px;
+        padding:12px 14px;
+        margin-bottom:10px;
+        gap:4px!important;
+      }
+      .st-key-mobile_nav [data-baseweb="select"] > div{min-height:48px!important;}
+      .st-key-mobile_nav [data-baseweb="select"] *{font-size:16px!important;}
+      [data-testid="stSidebar"][data-collapsed="false"]{max-width:92vw;}
+      [data-testid="stSidebar"] [data-testid="stSidebarResizeHandle"]{display:none;}
+
       .hero-title{font-size:31px;}
       .hero-subtitle{font-size:18px;}
       .top-row{display:block;}
@@ -1365,21 +1402,42 @@ def render_managed_offices():
 
 
 
+PAGES = ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB', '관리업체 정보', '블로그 광고 검출']
+
+
+def sync_navigation(source, target):
+    # Streamlit callbacks execute before the next page is rendered.
+    value = st.session_state.get(source, PAGES[0])
+    if value in PAGES:
+        st.session_state[target] = value
+
+
 def main():
     configure_page()
+    if st.session_state.get('main_page') not in PAGES:
+        st.session_state['main_page'] = PAGES[0]
+    if st.session_state.get('mobile_page') not in PAGES:
+        st.session_state['mobile_page'] = st.session_state['main_page']
+
     with st.sidebar:
         st.header('APT-SUNHO')
         st.caption('REAL ESTATE DATA PLATFORM')
         st.divider()
         page = st.radio(
-            '메뉴',
-            ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB', '관리업체 정보', '블로그 광고 검출'],
-            key='main_page',
-            label_visibility='collapsed'
+            '메뉴', PAGES, index=None, key='main_page', label_visibility='collapsed',
+            on_change=sync_navigation, args=('main_page', 'mobile_page')
         )
         st.divider()
         st.caption('DATA UPDATE')
         st.caption('SYSTEM SETTINGS')
+
+    # Visible on small screens, independently of whether the sidebar is open.
+    with st.container(key='mobile_nav'):
+        st.selectbox(
+            '메뉴 바로가기', PAGES, index=None, key='mobile_page',
+            on_change=sync_navigation, args=('mobile_page', 'main_page')
+        )
+        st.caption('검색 조건은 왼쪽 상단 메뉴 버튼에서 설정하세요.')
 
     if page == '홈':
         st.markdown('''
@@ -1434,7 +1492,7 @@ def main():
           <div class="recent-row"><div><span class="tag">KIC</span></div><div>전국</div><div>지식산업센터 DB</div><div>사용 가능</div><div>검증 데이터</div></div>
         </div>
         ''', unsafe_allow_html=True)
-        st.caption('왼쪽 메뉴에서 원하는 데이터베이스를 선택하세요.')
+        st.caption('메뉴에서 원하는 데이터베이스를 선택하세요.')
 
     elif page == '아파트 입주 DB':
         render_apartment_db()
