@@ -398,61 +398,6 @@ def render_blog_checker():
                         st.caption(rss_error)
                     if page_error:
                         st.caption(page_error)
-    with st.expander('네이버 부동산 원본 매물 조회 테스트'):
-        st.text_input('중개사무소 등록번호', '28185-2024-00136', key='reference_registration')
-        st.caption('시범업체: 위너스부동산 · 등록번호는 업체 식별용이며 자동 매물 조회를 보장하지 않습니다.')
-        article = st.text_input('네이버 매물번호', '2667553983', key='reference_article')
-        if st.button('네이버 부동산 접속 테스트'):
-            if not re.fullmatch(r'\d{5,15}', article.strip()):
-                st.error('숫자로 된 매물번호를 입력하세요.')
-            else:
-                target = 'https://fin.land.naver.com/articles/' + article.strip()
-                try:
-                    from urllib.parse import urljoin, urlsplit
-                    current = target
-                    for hop in range(5):
-                        with requests.get(current, timeout=(5,15), allow_redirects=False, stream=True) as resp:
-                            st.write(f'응답 {hop+1}: HTTP {resp.status_code}')
-                            if resp.status_code in (301,302,303,307,308):
-                                location = resp.headers.get('Location')
-                                if not location:
-                                    st.warning('이동 주소 없음')
-                                    break
-                                dest = urljoin(current, location)
-                                parsed = urlsplit(dest)
-                                st.write('이동 대상:', parsed.hostname, parsed.path)
-                                if parsed.scheme != 'https' or parsed.netloc not in ('fin.land.naver.com','land.naver.com','new.land.naver.com','m.land.naver.com'):
-                                    st.warning('외부 또는 인증 페이지 이동: 자동 조회 중단')
-                                    break
-                                current = dest
-                                continue
-                            if resp.status_code == 200:
-                                st.info('최종 페이지 응답 성공')
-                                data = bytearray()
-                                for chunk in resp.iter_content(65536):
-                                    data.extend(chunk)
-                                    if len(data)>5_000_000:
-                                        break
-                                raw = bytes(data[:5_000_000]).decode(resp.encoding or 'utf-8', errors='replace')
-                                doc = html.fromstring(raw)
-                                visible = ' '.join(doc.xpath('//body//text()[not(ancestor::script) and not(ancestor::style)]'))
-                                if '페이지를 찾을 수 없습니다' in visible:
-                                    st.warning('페이지 오류 화면: HTTP 200이어도 정상 조회가 아닙니다.')
-                                keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
-                                st.write('매물번호 포함 여부(HTML):', article.strip() in raw)
-                                st.write('화면 텍스트에서 발견된 항목:', ', '.join(k for k in keys if k in visible) or '없음')
-                                st.write('응답 크기:', len(data), 'bytes')
-                                st.write('페이지 제목:', doc.xpath('string(//title)')[:150])
-                                st.caption('항목명이나 매물번호가 있어도 실제 매물값 추출 성공을 의미하지 않습니다.')
-                            else:
-                                st.warning('최종 페이지 접근 실패 또는 제한')
-                            break
-                    else:
-                        st.warning('주소 이동 횟수 초과')
-                except requests.RequestException as exc:
-                    st.warning('접속 실패: ' + str(exc))
-                st.markdown('[브라우저에서 원본 매물 열기](' + target + ')')
-
     with st.expander('네이버 부동산 브라우저 조회 테스트'):
         st.caption('공개 화면만 조회합니다. 인증 또는 접근 제한이 나타나면 중단합니다.')
         mode = st.radio('조회 대상', ['개별 매물','중개업체 지도 URL','네이버 부동산 메인','기존 네이버 부동산'], key='browser_target_mode')
