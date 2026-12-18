@@ -226,10 +226,21 @@ def render_blog_checker():
                     if soft_errors:
                         st.warning(' / '.join(soft_errors))
                     if missing:
-                        st.warning(('확인 필요: ' if failed else '누락 의심: ') + '·'.join(missing))
+                        if failed:
+                            st.warning('확인 필요: ' + '·'.join(missing))
+                        else:
+                            st.error('누락 의심: ' + '·'.join(missing))
                     elif not hard_errors and not soft_errors:
                         st.success('현재 검사 기준에서 누락 의심 항목이 없습니다.')
-                    st.dataframe(pd.DataFrame(checks), hide_index=True)
+
+                    check_df = pd.DataFrame(checks)
+                    def _highlight_missing(row):
+                        if row.get('결과') == '누락 의심':
+                            return ['background-color: #ff4b4b; color: white; font-weight: 700'] * len(row)
+                        if row.get('결과') == '값 확인 필요':
+                            return ['background-color: #ffd166; color: black'] * len(row)
+                        return [''] * len(row)
+                    st.dataframe(check_df.style.apply(_highlight_missing, axis=1), hide_index=True)
                     if rss_error:
                         st.caption(rss_error)
                     if page_error:
