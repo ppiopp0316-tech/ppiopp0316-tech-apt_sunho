@@ -137,11 +137,11 @@ def render_writer_submission():
         st.error(str(exc))
         return
 
-    hard_errors = [x for x in result['errors'] if not x.startswith('값 확인 필요:')]
-    soft_errors = [x for x in result['errors'] if x.startswith('값 확인 필요:')]
+    # 작가 제출 검수는 값의 정확성/애매함은 판단하지 않고,
+    # 필수항목이 아예 빠졌는지만 확인한다.
     problem_rows = [
         row for row in result['checks']
-        if row.get('결과') in ('누락 의심', '확인 필요', '값 확인 필요')
+        if row.get('결과') in ('누락 의심', '확인 필요')
     ]
 
     st.markdown(f'**작가:** {writer_name.strip()}  ·  **업체:** {office_name.strip()}')
@@ -150,28 +150,20 @@ def render_writer_submission():
     if result['published']:
         st.caption('게시일(KST): ' + result['published'])
 
-    if not hard_errors and not soft_errors and not result['missing']:
-        st.success('✅ 검수 통과 · 누락 또는 오류 후보가 없습니다.')
+    if not result['missing']:
+        st.success('✅ 검수 통과 · 필수항목 누락이 없습니다.')
         st.link_button('게시글 열기', post_url, use_container_width=True)
         return
 
-    st.error('🚨 수정 필요 · 아래 항목을 수정한 뒤 다시 검토해 주세요.')
-    if hard_errors:
-        for issue in hard_errors:
-            st.error(issue)
-    if soft_errors:
-        for issue in soft_errors:
-            st.warning(issue)
+    st.error('🚨 누락 항목이 있습니다. 아래 항목을 추가한 뒤 다시 검토해 주세요.')
     if result['missing']:
-        st.error('누락 의심: ' + ' · '.join(result['missing']))
+        st.error('누락: ' + ' · '.join(result['missing']))
 
     if problem_rows:
         problem_df = pd.DataFrame(problem_rows)
 
         def style_problem(row):
-            if row.get('결과') == '누락 의심':
-                return ['background-color: #ff4b4b; color: white; font-weight: 700'] * len(row)
-            return ['background-color: #ffd166; color: black'] * len(row)
+            return ['background-color: #ff4b4b; color: white; font-weight: 700'] * len(row)
 
         st.dataframe(problem_df.style.apply(style_problem, axis=1), hide_index=True, use_container_width=True)
 
