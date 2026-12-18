@@ -28,8 +28,8 @@ COLS = {
     "origin": "원문",        # 공식 원문 주소
 }
 
-ACCENT = "#1E3A6E"      # 남색
-HIGHLIGHT = "#C2571A"   # 주황 (이번 달)
+ACCENT = "#7D9CDA"      # 남색
+HIGHLIGHT = "#E88D52"   # 주황 (이번 달)
 PAGE_SIZE = 20
 TOP_REGIONS = 6
 
@@ -54,8 +54,8 @@ _CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table {{
-  background:#FFFFFF; border:1px solid #DDE0DA; border-radius:14px; padding:22px;
-  color:#141A22;
+  background:#0B0B0B; border:1px solid #303030; border-radius:14px; padding:22px;
+  color:#F4F4F4;
 }}
 .st-key-apt_table {{ padding:0; overflow:hidden; }}
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
@@ -67,35 +67,35 @@ _CSS = f"""
 }}
 
 .apt-head {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }}
-.apt-h2 {{ margin:0 !important; padding:0 !important; font-size:17px !important; font-weight:700 !important; color:#141A22; }}
-.apt-legend {{ display:flex; gap:14px; font-size:13px; color:#4A535E; }}
+.apt-h2 {{ margin:0 !important; padding:0 !important; font-size:17px !important; font-weight:700 !important; color:#F4F4F4!important; }}
+.apt-legend {{ display:flex; gap:14px; font-size:13px; color:#B6B6B6; }}
 .apt-legend span {{ display:flex; align-items:center; gap:6px; }}
 .apt-dot {{ width:10px; height:10px; border-radius:2px; display:inline-block; }}
 
 .apt-region-row {{ margin-top:16px; }}
 .apt-region-top {{ display:flex; justify-content:space-between; font-size:14px; }}
-.apt-region-top b {{ font-weight:500; }}
-.apt-region-top span {{ color:#4A535E; }}
-.apt-track {{ height:8px; background:#ECEEEA; border-radius:4px; margin-top:6px; }}
+.apt-region-top b {{ font-weight:500; color:#F4F4F4; }}
+.apt-region-top span {{ color:#B6B6B6; }}
+.apt-track {{ height:8px; background:#252525; border-radius:4px; margin-top:6px; }}
 .apt-fill {{ height:8px; background:{ACCENT}; border-radius:4px; }}
 
-.apt-table-head {{ padding:18px 22px; border-bottom:1px solid #DDE0DA; }}
-.apt-count {{ font-size:14px; font-weight:500; color:#4A535E; margin-left:6px; }}
+.apt-table-head {{ padding:18px 22px; border-bottom:1px solid #303030; }}
+.apt-count {{ font-size:14px; font-weight:500; color:#B6B6B6; margin-left:6px; }}
 .apt-scroll {{ overflow-x:auto; }}
 .apt-table {{ width:100%; min-width:900px; border-collapse:collapse; font-size:14px; margin:0; }}
-.apt-table th {{ background:#F7F8F6; text-align:left; color:#4A535E; font-weight:600;
+.apt-table th {{ background:#121212; text-align:left; color:#B6B6B6; font-weight:600;
   font-size:13px; padding:12px; border:none; white-space:nowrap; }}
-.apt-table td {{ padding:14px 12px; border:none; border-top:1px solid #ECEEEA; color:#141A22; }}
+.apt-table td {{ padding:14px 12px; border:none; border-top:1px solid #252525; color:#F4F4F4; }}
 .apt-table th:first-child, .apt-table td:first-child {{ padding-left:22px; }}
 .apt-table th:last-child, .apt-table td:last-child {{ padding-right:22px; }}
 .apt-table .num {{ text-align:right; white-space:nowrap; }}
-.apt-table .sub {{ color:#4A535E; }}
+.apt-table .sub {{ color:#B6B6B6; }}
 .apt-table .strong {{ font-weight:600; }}
-.apt-table .strong a {{ color:#141A22; text-decoration:none; border-bottom:1px solid #C9CEC6; }}
+.apt-table .strong a {{ color:#F4F4F4!important; text-decoration:none; border-bottom:1px solid #515151; }}
 .apt-table .strong a:hover {{ color:{ACCENT}; border-color:{ACCENT}; }}
-.apt-table .link a {{ color:{ACCENT}; font-size:13px; white-space:nowrap; }}
+.apt-table .link a {{ color:{ACCENT}!important; font-size:13px; white-space:nowrap; }}
 .apt-tag {{ display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }}
-.apt-empty {{ padding:28px 22px; color:#4A535E; font-size:14px; }}
+.apt-empty {{ padding:28px 22px; color:#B6B6B6; font-size:14px; }}
 
 .st-key-apt_table [data-testid="stHorizontalBlock"],
 .st-key-apt_table [data-testid="stRadio"] {{ padding:0 22px; }}
@@ -169,8 +169,8 @@ def _render_monthly(d: pd.DataFrame):
         many = len(m) > 18
         x = alt.X("label:N", sort=None, title=None,
                   axis=alt.Axis(labelAngle=-45 if many else 0, labelFont="IBM Plex Mono",
-                                labelFontSize=11, labelColor="#5B6470", ticks=False,
-                                domainColor="#C9CEC6", labelOverlap=True))
+                                labelFontSize=11, labelColor="#B6B6B6", ticks=False,
+                                domainColor="#515151", labelOverlap=True))
         bars = alt.Chart(m).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
             x=x,
             y=alt.Y("units:Q", title=None, axis=None),
@@ -181,10 +181,10 @@ def _render_monthly(d: pd.DataFrame):
         chart = bars
         if not many:
             labels = alt.Chart(m).mark_text(dy=-8, font="IBM Plex Mono", fontSize=11,
-                                            color="#4A535E").encode(x=x, y="units:Q", text="k:N")
+                                            color="#B6B6B6").encode(x=x, y="units:Q", text="k:N")
             chart = bars + labels
-        st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0),
-                        width="stretch")
+        st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0).configure(background="#0B0B0B"),
+                        width="stretch", theme=None)
 
 
 # ─────────────────────────────────────────────────────────────

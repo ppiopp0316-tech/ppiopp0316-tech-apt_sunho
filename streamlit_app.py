@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 from apt_sections import render_charts, render_table
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
-                       filter_apartments, naver_search_url, add_months)
+                       filter_apartments, naver_search_url, add_months, group_broker_buildings)
 
 BASE_DIR = Path(__file__).parent
 SUPPLEMENT_PATH = BASE_DIR / 'supplemental_verified.csv'
@@ -373,6 +373,9 @@ def configure_page():
       border-radius:8px;border:1px solid #2C2C2C;background:#0A0A0A!important;
     }
 
+    .stApp [data-testid="stAlert"] [role="alert"]{background:#181818!important;color:#F4F4F4!important;}
+    .stApp [data-testid="stAlert"] p{color:inherit!important;}
+
     /* Links on light native surfaces stay dark; dark custom cards stay white */
     .stApp a{color:#111!important;}
     .stApp a:hover{color:#000!important;text-decoration:underline;}
@@ -666,58 +669,74 @@ def excel_bytes(f, sheet_name='DB'):
     return b.getvalue()
 
 
+@st.cache_resource(show_spinner=False)
+def apartment_source_cache():
+    # Shared by browser sessions in this process, rather than by one visitor.
+    from threading import Lock
+    return {"lock": Lock(), "sources": {}}
+
+
+def refresh_apartment_sources(api_key, force=False):
+    """Refresh due sources once, preserving last successful data on errors."""
+    from time import monotonic
+    state = apartment_source_cache()
+    frames, errors = [], []
+    with state["lock"]:
+        sources = [("LH", fetch_lh, ())]
+        if api_key:
+            sources.insert(0, ("청약홈", fetch_applyhome, (api_key,)))
+        else:
+            errors.append("청약홈 API 키 미설정")
+        for name, loader, args in sources:
+            entry = state["sources"].setdefault(name, {})
+            now = monotonic()
+            if force or now >= entry.get("next_attempt", 0):
+                try:
+                    if force:
+                        loader.clear()
+                        if name == "LH":
+                            fetch_lh_url.clear()
+                    fresh = loader(*args)
+                    if fresh.empty:
+                        raise ValueError("empty response")
+                    entry["data"] = fresh.copy()
+                    entry["error"] = ""
+                    entry["next_attempt"] = monotonic() + 86400
+                except Exception as exc:
+                    # Exception text can contain a credential-bearing request URL.
+                    entry["error"] = f"{name} 갱신 실패 ({type(exc).__name__})"
+                    entry["next_attempt"] = monotonic() + 300
+            if "data" in entry:
+                frames.append(entry["data"].copy())
+            if entry.get("error"):
+                errors.append(entry["error"])
+    return frames, errors
+
+
 def render_apartment_db():
     st.title('🏢 전국 신규 아파트 입주 DB')
     st.caption('300세대 이상 · 입주예정월 중심 · 누락단지 공식 보완DB 포함')
-    errs = []
-
-    # 빠른 시작: 매 접속마다 외부 API를 호출하지 않고 저장된 스냅샷을 먼저 표시한다.
-    # 외부 API 호출은 사용자가 명시적으로 갱신 버튼을 눌렀을 때만 실행한다.
     s = load_supplement()
     snapshot_path = BASE_DIR / 'apartment_snapshot.csv'
     cached = pd.read_csv(snapshot_path, encoding='utf-8-sig').fillna('') if snapshot_path.exists() else pd.DataFrame()
-    frames = [x for x in [s, cached] if isinstance(x, pd.DataFrame) and not x.empty]
-
     api_key = get_api_key()
     refresh_live = st.button('🔄 최신 공식자료 실시간 갱신', key='apt_live_refresh')
 
-    # 첫 화면은 저장 DB로 즉시 표시하고, 공식 API는 사용자가 갱신 버튼을 눌렀을 때만 호출한다.
-    # 한번 불러온 결과는 세션에 보관해서 연도/지역/월 필터를 바꿀 때 재호출하지 않는다.
-    live_key = 'apt_live_official_df'
-
-    if refresh_live:
-        if not api_key:
-            st.warning('청약홈 API 키가 없어 청약홈 실시간 갱신은 실행할 수 없습니다.')
-        with st.spinner('최신 공식자료 확인 중...'):
-            live_parts = []
-            if api_key:
-                try:
-                    fetch_applyhome.clear()
-                    a = fetch_applyhome(api_key)
-                    if isinstance(a, pd.DataFrame) and not a.empty:
-                        live_parts.append(a)
-                except Exception as e:
-                    errs.append(f'청약홈: {e}')
-            try:
-                fetch_lh.clear()
-                l = fetch_lh()
-                if isinstance(l, pd.DataFrame) and not l.empty:
-                    live_parts.append(l)
-            except Exception as e:
-                errs.append(f'LH: {e}')
-
-        if live_parts:
-            st.session_state[live_key] = pd.concat(live_parts, ignore_index=True).fillna('')
+    # The first visitor loads real sources automatically. Subsequent sessions
+    # and filter changes reuse the shared cache; refresh each source daily
+    # on demand, and retry failed sources after five minutes.
+    with st.spinner('최신 공식자료 확인 중...'):
+        live_parts, errs = refresh_apartment_sources(api_key, force=refresh_live)
+    frames = [s] + live_parts + [cached]
+    frames = [x for x in frames if isinstance(x, pd.DataFrame) and not x.empty]
+    if live_parts and not errs:
+        if refresh_live:
             st.success('최신 공식자료 갱신 완료')
-        else:
-            st.session_state.pop(live_key, None)
-
-    live_cached = st.session_state.get(live_key)
-    if isinstance(live_cached, pd.DataFrame) and not live_cached.empty:
-        frames = [live_cached] + frames
-        st.caption('⚡ 최신 공식자료 캐시 사용 중 · 검색조건 변경 시 다시 조회하지 않습니다.')
+        st.caption('⚡ 공식자료 자동 갱신 · 이후 검색조건을 변경해도 캐시를 사용합니다.')
+    elif live_parts:
+        st.warning('일부 출처를 갱신하지 못해 마지막 확인 자료와 저장 DB를 함께 표시합니다.')
     else:
-        st.caption('⚡ 빠른 시작 모드 · 저장된 DB를 먼저 표시합니다. 최신 자료가 필요할 때 위 갱신 버튼을 누르세요.')
+        st.warning('실시간 공식자료 연결 실패 · 저장된 DB를 표시합니다. 전체 단지가 아닐 수 있습니다.')
 
     if not frames:
         st.error('입주정보를 불러오지 못했습니다.')
@@ -726,6 +745,7 @@ def render_apartment_db():
     combined = pd.concat(frames, ignore_index=True).fillna('')
     combined['시도'] = combined['시도'].map(normalize_sido)
     df = dedup(combined)
+    df['세대수'] = pd.to_numeric(df['세대수'], errors='coerce').fillna(0).astype(int)
     df = df[(df['세대수'] >= 300) & (df['입주예정월'] >= '2025-01')].copy()
     # 화면/검색용 실제 단지명. 원본 공고명은 '원공고단지명'으로 보존한다.
     df['원공고단지명'] = df['단지명']
@@ -737,7 +757,7 @@ def render_apartment_db():
         df['출처'].astype(str).eq('LH청약플러스')
         & df['주소'].astype(str).str.strip().eq('')
         & df['단지명'].astype(str).str.contains(
-            r'\\b[A-Z]{1,2}\\s*\\d+(?:-\\d+)?\\s*$',
+            r'\b[A-Z]{1,2}\s*\d+(?:-\d+)?\s*$',
             regex=True,
             na=False
         )
@@ -952,7 +972,7 @@ def load_broker_source(uploaded=None):
 def broker_area_stats(df, days=183, min_count=3):
     if df.empty:
         return pd.DataFrame(), pd.DataFrame()
-    today = pd.Timestamp(date.today())
+    today = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None).normalize()
     start = today - pd.Timedelta(days=days - 1)
     recent = df[df['개설등록일자_dt'].between(start, today)].copy()
     recent = recent[recent['지역'].str.strip() != '']
@@ -974,14 +994,24 @@ def broker_area_stats(df, days=183, min_count=3):
     return g, recent
 
 
+@st.cache_data(show_spinner=False, max_entries=16)
+def cached_broker_buildings(recent, min_count):
+    return group_broker_buildings(recent, min_count)
+
+
 def render_broker_db():
     st.title('🏠 신규 부동산중개사무소 DB')
-    st.caption('공식 개설등록일 기준 · 지역별 최근 등록 현황과 업체 연락처 조회')
+    st.caption('공식 개설등록일 기준 · 동일 건물의 서로 다른 호수에 등록된 신규 중개사무소 검색')
 
     with st.sidebar:
         st.header('🏠 신규 부동산 조건')
         days = st.slider('최근 등록 조회 기간', 1, 365, 183, key='broker_days', help='신규 부동산 기본 기준은 최근 6개월(183일)입니다.')
-        min_count = st.number_input('지역별 최소 신규 수', min_value=1, max_value=50, value=3, step=1, key='broker_min')
+        search_mode = st.radio('신규 업체 검색 방식', ['같은 건물 · 다른 호수', '지역별 신규 등록'], key='broker_search_mode')
+        building_mode = search_mode == '같은 건물 · 다른 호수'
+        if building_mode:
+            min_count = st.number_input('건물 내 최소 신규 호수', min_value=2, max_value=50, value=2, step=1, key='broker_building_min')
+        else:
+            min_count = st.number_input('지역별 최소 신규 수', min_value=1, max_value=50, value=3, step=1, key='broker_min')
         uploaded = st.file_uploader('중개사무소 CSV/XLSX 임시 업로드', type=['csv','xlsx','xls'], key='broker_upload')
 
     try:
@@ -1011,17 +1041,51 @@ def render_broker_db():
         latest_data_date = latest_data_date.strftime('%Y-%m-%d') if pd.notna(latest_data_date) else ''
 
     stats, recent = broker_area_stats(df, int(days), int(min_count))
-    today_ts = pd.Timestamp(date.today())
+    if building_mode:
+        building_stats, building_details = cached_broker_buildings(recent, int(min_count))
+    today_ts = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None).normalize()
     c1,c2,c3,c4 = st.columns(4)
     c1.metric('수집된 중개사무소', f'{len(df):,}개')
     c2.metric(f'최근 {days}일 신규', f'{len(recent):,}개')
-    c3.metric(f'{min_count}개 이상 지역', f'{len(stats):,}곳')
+    if building_mode:
+        c3.metric(f'{min_count}호 이상 신규 건물', f'{len(building_stats):,}곳')
+    else:
+        c3.metric(f'{min_count}개 이상 지역', f'{len(stats):,}곳')
     c4.metric('오늘 등록일인 업체', f"{(df['개설등록일자_dt'] == today_ts).sum():,}개")
 
     if latest_data_date:
         st.caption(f"지역별 원천자료 기준일: {df['데이터기준일자'].min()} ~ {latest_data_date} · 유효 등록일 {valid_dates:,}건")
     else:
         st.caption(f'유효한 개설등록일자 {valid_dates:,}건')
+
+    if building_mode:
+        st.subheader(f'같은 건물 · 서로 다른 호수 {min_count}곳 이상')
+        st.caption('도로명과 건물번호가 같고 호수가 명시된 업체만 비교합니다. 도로명주소가 없는 경우 지번주소를 사용하며, 호수 미확인·중복 등록은 제외합니다.')
+        region_choices = ['전체'] + sorted(building_stats['시도'].dropna().unique().tolist())
+        building_sido = st.selectbox('건물 조회 시도', region_choices, key='broker_building_sido')
+        building_keyword = st.text_input('건물 주소 또는 업체명 검색', key='broker_building_keyword').strip()
+        matched = building_stats.copy()
+        if building_sido != '전체':
+            matched = matched[matched['시도'].eq(building_sido)]
+        if building_keyword:
+            details_match = building_details['중개사무소명'].str.contains(building_keyword, case=False, regex=False)
+            names_match = building_details.loc[details_match, '건물주소']
+            matched = matched[matched['건물주소'].str.contains(building_keyword, case=False, regex=False) | matched['건물주소'].isin(names_match)]
+        st.caption(f'조건에 맞는 건물 {len(matched):,}곳')
+        if matched.empty:
+            st.info('현재 수집 자료에서 조건에 맞는 건물이 없습니다. 조회 기간이나 검색어를 변경해 보세요.')
+        else:
+            st.dataframe(matched, hide_index=True, width='stretch', height=min(500, 80 + len(matched)*35))
+            chosen = st.selectbox('건물별 신규 업체 상세', matched['건물주소'].tolist(), key='broker_building_selected')
+            detail = building_details[building_details['건물주소'].eq(chosen)].sort_values(['호수', '개설등록일자_dt'], ascending=[True, False])
+            detail_cols = ['건물주소', '호수', '개설등록일자', '중개사무소명', '대표자명', '전화번호', '개설등록번호', '소재지도로명주소', '소재지지번주소']
+            st.dataframe(detail[detail_cols].replace('', '미확인'), hide_index=True, width='stretch', height=min(600, 80 + len(detail)*35))
+            if st.button('⬇️ 동일 건물 신규 업체 Excel 준비', key='broker_building_prepare'):
+                st.session_state['broker_building_excel_ready'] = True
+            if st.session_state.get('broker_building_excel_ready'):
+                all_matches = building_details[building_details['건물주소'].isin(matched['건물주소'])]
+                st.download_button('⬇️ 동일 건물 신규 업체 Excel 다운로드', excel_bytes(all_matches[detail_cols], '동일건물 신규업체'), file_name=f'신규부동산_동일건물_{days}일_{min_count}호이상_{date.today()}.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        st.divider()
 
     st.subheader('중개사무소 목록 · 최근 등록일순')
     region_options = ['전체'] + sorted(df['시도'].dropna().unique().tolist())
@@ -1046,6 +1110,8 @@ def render_broker_db():
         st.download_button('⬇️ 조회 업체 CSV 다운로드', table_all.to_csv(index=False).encode('utf-8-sig'), file_name='신규부동산_공식자료.csv', mime='text/csv')
     if recent.empty:
         st.info(f'수집 자료에서 최근 {days}일 등록 업체를 확인하지 못했습니다. 최근 등록 필터를 해제하면 기존 업체를 볼 수 있습니다.')
+    if building_mode:
+        return
     if stats.empty:
         st.info(f'수집 자료에서 최근 {days}일 등록 {min_count}개 이상인 지역은 확인되지 않았습니다.')
         return

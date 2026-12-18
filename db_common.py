@@ -108,3 +108,86 @@ def filter_apartments(frame, sido='전체', year='전체', month='전체', minim
 def naver_search_url(name, sido='', sigungu=''):
     query = ' '.join(x for x in (sido, sigungu, name) if str(x).strip())
     return 'https://land.naver.com/search/complex.nhn?query=' + quote(query, safe='')
+
+
+# Match explicit road/lot numbers and office-unit notation. Never group an
+# entire street, neighbourhood or entries without an identified room.
+_BROKER_ROOM = re.compile(r'(?<![A-Za-z0-9])(?:제\s*)?([A-Za-z]?\d{1,5}(?:-\d{1,4})?)\s*호(?![가-힣A-Za-z0-9])', re.I)
+_BROKER_ROAD = re.compile(r'^(.+?(?:대로|로|길))\s+(\d+(?:-\d+)?)(?=$|[\s,(])')
+_BROKER_LOT = re.compile(r'^(.+?(?:동|읍|면|리|가))\s+(산\s*)?(\d+(?:-\d+)?)(?=$|[\s,(])')
+_BROKER_BLOCK = re.compile(r'(?<![가-힣A-Za-z0-9])((?:상가\s*)?(?:[A-Za-z]?\d+|[A-Za-z])|상가|판매시설|근린생활시설)\s*동(?=$|[\s,()]|(?:제\s*)?[A-Za-z]?\d{1,5}\s*호)', re.I)
+
+
+def _broker_address_parts(value, road):
+    value = re.sub(r'\s+', ' ', str(value or '').strip())
+    first, sep, tail = value.partition(' ')
+    value = normalize_sido(first) + sep + tail
+    match = (_BROKER_ROAD if road else _BROKER_LOT).match(value)
+    if not match:
+        return '', '', ''
+    if road:
+        base = f'{match[1]} {match[2]}'
+    else:
+        base = f'{match[1]} {"산 " if match[2] else ""}{match[3]}'
+    detail = value[match.end():]
+    rooms = set(r.upper() for r in _BROKER_ROOM.findall(detail))
+    # Multiple room numbers in one address cannot count as multiple offices.
+    room = next(iter(rooms)) if len(rooms) == 1 else ''
+    blocks = set(re.sub(r'\s+', '', b.upper()) + '동' for b in _BROKER_BLOCK.findall(detail))
+    block = next(iter(blocks)) if len(blocks) == 1 else ''
+    if len(blocks) > 1:
+        return '', '', ''
+    return base, block, room
+
+
+def broker_building_address(road, lot):
+    """Return (identifiable building address, explicit room) or ('', '')."""
+    road_base, road_block, road_room = _broker_address_parts(road, True)
+    lot_base, lot_block, lot_room = _broker_address_parts(lot, False)
+    if road_room and lot_room and road_room != lot_room:
+        return '', ''
+    if road_block and lot_block and road_block != lot_block:
+        return '', ''
+    base = road_base or lot_base
+    block = road_block or lot_block
+    room = road_room or lot_room
+    if not base or not room:
+        return '', ''
+    return f'{base} {block}'.strip(), room + '호'
+
+
+def group_broker_buildings(recent, min_count=2):
+    """Only match distinct registered offices in at least two explicit rooms."""
+    import pandas as pd
+    columns = ['건물주소', '시도', '신규업체수', '서로다른호수', '호수목록', '최근개업일']
+    if recent.empty:
+        return pd.DataFrame(columns=columns), recent.assign(건물주소='', 호수='')
+    work = recent.copy()
+    address_parts = [
+        broker_building_address(road, lot) for road, lot in zip(
+            work['소재지도로명주소'].fillna(''), work['소재지지번주소'].fillna(''))
+    ]
+    work[['건물주소', '호수']] = pd.DataFrame(address_parts, index=work.index)
+    work = work[work['건물주소'].ne('') & work['호수'].ne('')].copy()
+    registered = work['개설등록번호'].fillna('').astype(str).str.strip()
+    names = work['중개사무소명'].fillna('').astype(str).str.replace(r'\s+', '', regex=True)
+    work['_office_identity'] = registered.where(registered.ne(''), 'NAME:' + names)
+    work = work.sort_values('개설등록일자_dt', ascending=False).drop_duplicates(
+        ['건물주소', '_office_identity'], keep='first')
+    if work.empty:
+        return pd.DataFrame(columns=columns), work.drop(columns='_office_identity')
+    summary = work.groupby('건물주소', as_index=False).agg(
+        시도=('시도', 'first'),
+        신규업체수=('_office_identity', 'nunique'),
+        서로다른호수=('호수', 'nunique'),
+        호수목록=('호수', lambda values: ', '.join(sorted(set(values)))),
+        최근개업일=('개설등록일자_dt', 'max'),
+    )
+    threshold = max(2, int(min_count))
+    summary = summary[(summary['신규업체수'] >= threshold) &
+                      (summary['서로다른호수'] >= threshold)].copy()
+    summary['최근개업일'] = summary['최근개업일'].dt.strftime('%Y-%m-%d')
+    summary = summary.sort_values(['서로다른호수', '신규업체수', '최근개업일', '건물주소'],
+                                  ascending=[False, False, False, True])
+    details = work[work['건물주소'].isin(summary['건물주소'])].drop(columns='_office_identity')
+    return summary[columns], details
