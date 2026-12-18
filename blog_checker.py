@@ -112,11 +112,128 @@ def inspect_images(nodes):
             failed += 1
     return '\n'.join(texts), done, failed
 
+
+def extract_rss_content(item):
+    """Extract public text/images embedded in a Naver Blog RSS item."""
+    candidates = []
+    for child in list(item):
+        local = child.tag.split('}')[-1].lower()
+        if local in ('description', 'encoded') and child.text:
+            candidates.append(child.text)
+    raw = max(candidates, key=len, default='')
+    if not raw.strip():
+        return '', 0, 0
+    try:
+        node = html.fromstring(raw)
+        text = '\n'.join(x.strip() for x in node.xpath('//text()') if x.strip())
+        image_text, done, failed = inspect_images(node)
+        return (text + '\n' + image_text).strip(), done, failed
+    except Exception:
+        # Some feeds contain plain text rather than HTML.
+        return re.sub(r'<[^>]+>', ' ', raw).strip(), 0, 0
+
+
+def find_rss_item(root, blog_id, log_no):
+    for item in root.findall('./channel/item'):
+        link = item.findtext('link', '') or ''
+        parts = urlparse(link).path.strip('/').split('/')
+        if len(parts) >= 2 and parts[0] == blog_id and parts[1] == log_no:
+            return item
+    return None
+
 def render_blog_checker():
     st.title('🔎 블로그 광고 오류 검출')
     from ad_review_rules import review
     st.caption('애드플래닝 내부 작성 기준 · 법정 필수사항 확정 판정 아님')
     kind = st.selectbox('매물 유형', ['자동','주거','비주거'], key='ad_review_kind')
+
+    with st.expander('개별 네이버 게시글 주소 검사', expanded=True):
+        post_url = st.text_input(
+            '검사할 게시글 주소',
+            'https://blog.naver.com/nongeursup/224475429249',
+            key='single_blog_post_url',
+        )
+        st.caption('공개 RSS를 우선 사용하고, 가능하면 모바일 공개 본문도 함께 확인합니다.')
+        if st.button('이 게시글 검사', key='single_blog_post_check', type='primary'):
+            parsed = urlparse(post_url.strip())
+            parts = parsed.path.strip('/').split('/')
+            if parsed.scheme != 'https' or parsed.netloc not in ('blog.naver.com','m.blog.naver.com') or len(parts) < 2 or not re.fullmatch(r'[A-Za-z0-9_-]{1,50}', parts[0]) or not parts[1].isdigit():
+                st.error('네이버 블로그 개별 게시글 주소를 입력하세요.')
+            else:
+                blog_id, log_no = parts[0], parts[1]
+                title = ''
+                published = ''
+                combined_parts = []
+                done = failed = 0
+                sources = []
+                rss_error = ''
+                try:
+                    rss_root = ET.fromstring(get_public('https://rss.blog.naver.com/' + blog_id + '.xml'))
+                    rss_item = find_rss_item(rss_root, blog_id, log_no)
+                    if rss_item is not None:
+                        title = rss_item.findtext('title', '') or ''
+                        published = rss_item.findtext('pubDate', '') or ''
+                        rss_text, rss_done, rss_failed = extract_rss_content(rss_item)
+                        if rss_text:
+                            combined_parts.append(rss_text)
+                            done += rss_done
+                            failed += rss_failed
+                            sources.append('공개 RSS')
+                    else:
+                        rss_error = '현재 RSS 목록에서 해당 글을 찾지 못함'
+                except Exception as exc:
+                    rss_error = 'RSS 접근 실패: ' + str(exc)[:180]
+
+                page_error = ''
+                try:
+                    doc = html.fromstring(get_public('https://m.blog.naver.com/' + blog_id + '/' + log_no))
+                    nodes = doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," se-main-container ") or @id="postViewArea"]')
+                    if nodes:
+                        page_body = '\n'.join(x.strip() for x in nodes[0].xpath('.//text()') if x.strip())
+                        image_text, page_done, page_failed = inspect_images(nodes[0])
+                        if page_body or image_text:
+                            combined_parts.append(page_body + '\n' + image_text)
+                            done += page_done
+                            failed += page_failed
+                            sources.append('모바일 공개 본문')
+                    else:
+                        page_error = '모바일 본문 영역 미확인'
+                except Exception as exc:
+                    page_error = '모바일 본문 접근 실패: ' + str(exc)[:180]
+
+                combined = '\n'.join(x for x in combined_parts if x.strip())
+                if len(combined.strip()) < 20:
+                    st.warning('자동으로 읽을 수 있는 공개 본문을 확보하지 못했습니다.')
+                    if rss_error:
+                        st.caption(rss_error)
+                    if page_error:
+                        st.caption(page_error)
+                else:
+                    checks, errors, missing, detected = review(title, combined, kind, bool(failed))
+                    hard_errors = [x for x in errors if not x.startswith('값 확인 필요:')]
+                    soft_errors = [x for x in errors if x.startswith('값 확인 필요:')]
+                    st.success('검사 원문 확보: ' + ' + '.join(sources))
+                    st.caption('매물 유형: ' + detected + (f' · OCR {done}장' if done else ''))
+                    if published:
+                        try:
+                            dt = parsedate_to_datetime(published)
+                            if dt.tzinfo is not None:
+                                st.caption('게시일(KST): ' + dt.astimezone(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M'))
+                        except Exception:
+                            pass
+                    if hard_errors:
+                        st.error(' / '.join(hard_errors))
+                    if soft_errors:
+                        st.warning(' / '.join(soft_errors))
+                    if missing:
+                        st.warning(('확인 필요: ' if failed else '누락 의심: ') + '·'.join(missing))
+                    elif not hard_errors and not soft_errors:
+                        st.success('현재 검사 기준에서 누락 의심 항목이 없습니다.')
+                    st.dataframe(pd.DataFrame(checks), hide_index=True)
+                    if rss_error:
+                        st.caption(rss_error)
+                    if page_error:
+                        st.caption(page_error)
     with st.expander('게시 전 원고·이미지 검사'):
         draft_title = st.text_input('광고 제목', key='draft_title')
         draft = st.text_area('광고 원고', key='draft_body')
@@ -328,15 +445,26 @@ def render_blog_checker():
             detail = ''
             if len(path)==2 and path[0]==blog_id and path[1].isdigit():
                 try:
-                    doc = html.fromstring(get_public('https://m.blog.naver.com/' + blog_id + '/' + path[1]))
-                    nodes = doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," se-main-container ") or @id="postViewArea"]')
-                    if not nodes:
-                        raise ValueError('본문 영역 미확인')
-                    body = '\n'.join(nodes[0].xpath('.//text()'))
-                    image_text, done, failed = inspect_images(nodes[0])
-                    combined = body + '\n' + image_text
+                    combined_parts = []
+                    rss_text, rss_done, rss_failed = extract_rss_content(item)
+                    if rss_text:
+                        combined_parts.append(rss_text)
+                        done += rss_done
+                        failed += rss_failed
+                    try:
+                        doc = html.fromstring(get_public('https://m.blog.naver.com/' + blog_id + '/' + path[1]))
+                        nodes = doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," se-main-container ") or @id="postViewArea"]')
+                        if nodes:
+                            body = '\n'.join(nodes[0].xpath('.//text()'))
+                            image_text, page_done, page_failed = inspect_images(nodes[0])
+                            combined_parts.append(body + '\n' + image_text)
+                            done += page_done
+                            failed += page_failed
+                    except Exception:
+                        pass
+                    combined = '\n'.join(x for x in combined_parts if x.strip())
                     if len(combined.strip()) < 20:
-                        raise ValueError('본문 및 이미지 텍스트 부족')
+                        raise ValueError('공개 RSS 및 본문 텍스트 부족')
                     checks, errors, missing, detected = review(title, combined, kind, bool(failed))
                     hard_errors = [x for x in errors if not x.startswith('값 확인 필요:')]
                     soft_errors = [x for x in errors if x.startswith('값 확인 필요:')]
