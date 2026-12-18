@@ -133,11 +133,13 @@ def _all_label_pattern():
 def _labeled_value(body, label_pattern, value_pattern):
     """Return (value, label_seen).
 
-    Search the label line plus at most two following lines. Stop before the next
-    recognized checklist label so one row does not borrow another row's value.
+    Search every matching label occurrence. A stray early match must not hide a
+    valid later row (for example 주소의 '동' before '해당동: 101동').
     """
     boundary_pattern = _all_label_pattern()
+    label_seen = False
     for match in re.finditer(label_pattern, body, re.I):
+        label_seen = True
         tail = body[match.end():].lstrip(" :：\t")
         parts = tail.splitlines()
         candidate = "\n".join(parts[:3])
@@ -154,8 +156,8 @@ def _labeled_value(body, label_pattern, value_pattern):
         value_match = re.search(value_pattern, same_line, re.I)
         if value_match:
             return value_match.group(0).strip(), True
-        return "", True
-    return "", False
+        # Do not stop at a false/ambiguous early label. Keep scanning.
+    return "", label_seen
 
 
 def _apply_combined_rows(body, values, seen):
