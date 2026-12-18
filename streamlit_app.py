@@ -5,7 +5,7 @@ from urllib.parse import unquote, quote
 import pandas as pd
 import requests
 import streamlit as st
-from apt_sections import render_charts, render_table
+from apt_sections import render_charts, render_table, apartment_page, apartment_pager
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
                        filter_apartments, naver_search_url, add_months, group_broker_buildings)
 
@@ -834,12 +834,15 @@ def render_apartment_db():
     st.subheader(f'검색 결과 · {len(f):,}개 단지')
     render_charts(f)
     view_mode = st.radio('보기 방식', ['📱 모바일 보기', '📋 표 보기'], horizontal=True, key='apt_view_mode')
+    page_context = (sido, year, month, minhh, kw)
     if view_mode == '📱 모바일 보기':
-        st.caption('빠른 표시를 위해 모바일 카드는 최대 50개만 먼저 보여줍니다. 전체 결과는 표 보기에서 확인할 수 있습니다.')
-        for _, r in f.head(50).iterrows():
+        page, pages, start, end = apartment_page(len(f), 'apt_mobile_page', page_context)
+        if f.empty:
+            st.info('조건에 맞는 단지가 없습니다.')
+        for number, (_, r) in enumerate(f.iloc[start:end].iterrows(), start=start + 1):
             naver_url = naver_apt_url(r)
             st.markdown(
-                f"<div class='apt-card'><div class='movein'>📅 {r['입주예정월']} 입주예정</div>"
+                f"<div class='apt-card'><div class='movein'>{number:,}번 · 📅 {r['입주예정월']} 입주예정</div>"
                 f"<div class='apt-name'><a href='{naver_url}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
                 f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div></div>",
                 unsafe_allow_html=True
@@ -851,11 +854,12 @@ def render_apartment_db():
                     if original_name and original_name != str(r.get('단지명', '') or '').strip():
                         st.write('원 공고명:', original_name)
                     st.link_button('공식 원문 보기', r['원문'], width='stretch')
+        apartment_pager(page, pages, 'apt_mobile_page')
     else:
         table_f = f.copy()
         if not table_f.empty:
             table_f['_naver_url'] = table_f.apply(naver_apt_url, axis=1)
-        render_table(table_f)
+        render_table(table_f, context=page_context)
     if st.button('⬇️ Excel 다운로드 준비', key='apt_prepare_excel'):
         st.session_state['apt_excel_ready'] = True
     if st.session_state.get('apt_excel_ready'):
