@@ -112,10 +112,10 @@ def naver_search_url(name, sido='', sigungu=''):
 
 # Match explicit road/lot numbers and office-unit notation. Never group an
 # entire street, neighbourhood or entries without an identified room.
-_BROKER_ROOM = re.compile(r'(?<![A-Za-z0-9])(?:제\s*)?([A-Za-z]?\d{1,5}(?:-\d{1,4})?)\s*호(?![가-힣A-Za-z0-9])', re.I)
+_BROKER_ROOM = re.compile(r'(?<![A-Za-z0-9-])(?:제\s*)?((?:[A-Za-z]-?)?\d{1,5}(?:-\d{1,4})?)\s*호(?![가-힣A-Za-z0-9])', re.I)
 _BROKER_ROAD = re.compile(r'^(.+?(?:대로|로|길))\s+(\d+(?:-\d+)?)(?=$|[\s,(])')
 _BROKER_LOT = re.compile(r'^(.+?(?:동|읍|면|리|가))\s+(산\s*)?(\d+(?:-\d+)?)(?=$|[\s,(])')
-_BROKER_BLOCK = re.compile(r'(?<![가-힣A-Za-z0-9])((?:상가\s*)?(?:[A-Za-z]?\d+|[A-Za-z])|상가|판매시설|근린생활시설)\s*동(?=$|[\s,()]|(?:제\s*)?[A-Za-z]?\d{1,5}\s*호)', re.I)
+_BROKER_BLOCK = re.compile(r'(?<![가-힣A-Za-z0-9])((?:상가\s*)?(?:[A-Za-z]?\d+|[A-Za-z])|상가|판매시설|근린생활시설(?:-\d+)?(?:\([^)]*\))?)\s*동(?=$|[\s,()]|(?:제\s*)?[A-Za-z]?\d{1,5}\s*호)', re.I)
 
 
 def _broker_address_parts(value, road):
@@ -130,7 +130,7 @@ def _broker_address_parts(value, road):
     else:
         base = f'{match[1]} {"산 " if match[2] else ""}{match[3]}'
     detail = value[match.end():]
-    rooms = set(r.upper() for r in _BROKER_ROOM.findall(detail))
+    rooms = set(re.sub(r'^([A-Z])-', r'\1', r.upper()) for r in _BROKER_ROOM.findall(detail))
     # Multiple room numbers in one address cannot count as multiple offices.
     room = next(iter(rooms)) if len(rooms) == 1 else ''
     blocks = set(re.sub(r'\s+', '', b.upper()) + '동' for b in _BROKER_BLOCK.findall(detail))

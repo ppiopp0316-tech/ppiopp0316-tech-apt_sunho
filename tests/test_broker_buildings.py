@@ -12,6 +12,7 @@ class BuildingMatches(unittest.TestCase):
     def test_road_and_unit(self):
         self.assertEqual(broker_building_address('서울 성북구 장월로 12, 101호 (장위동)', ''), ('서울특별시 성북구 장월로 12', '101호'))
         self.assertEqual(broker_building_address('서울특별시 성북구 장월로 12 102호', ''), ('서울특별시 성북구 장월로 12', '102호'))
+        self.assertEqual(broker_building_address('서울 마포구 대흥로 164 근린생활시설-1(3획지)동 1층 E-103호 (염리동)', ''), ('서울특별시 마포구 대흥로 164 근린생활시설-1(3획지)동', 'E103호'))
         self.assertEqual(broker_building_address('', '서울 성북구 장위동 12-3, 103호'), ('서울특별시 성북구 장위동 12-3', '103호'))
         self.assertEqual(broker_building_address('서울 성북구 장월로 12, 1층', ''), ('', ''))
         self.assertEqual(broker_building_address('서울 성북구 장월로 12 101동 101호', ''), ('서울특별시 성북구 장월로 12 101동', '101호'))
