@@ -145,7 +145,12 @@ def render_blog_checker():
             rows,issues,missing,detected,incomplete = st.session_state['draft_review_v1']
             st.caption('매물 유형: '+detected)
             if issues:
-                st.error(' / '.join(issues))
+                hard_issues = [x for x in issues if not x.startswith('값 확인 필요:')]
+                soft_issues = [x for x in issues if x.startswith('값 확인 필요:')]
+                if hard_issues:
+                    st.error(' / '.join(hard_issues))
+                if soft_issues:
+                    st.warning(' / '.join(soft_issues))
             if incomplete:
                 st.warning('이미지 인식 불완전: 누락 확정 불가')
             if missing:
@@ -333,8 +338,19 @@ def render_blog_checker():
                     if len(combined.strip()) < 20:
                         raise ValueError('본문 및 이미지 텍스트 부족')
                     checks, errors, missing, detected = review(title, combined, kind, bool(failed))
-                    status = '오류 후보' if errors or (missing and not failed) else '확인 필요' if failed or detected == '미확정' else '본문 확인 완료'
-                    issue = ' / '.join(errors + ([('확인 필요: ' if failed else '누락 의심: ')+'·'.join(missing)] if missing else []))
+                    hard_errors = [x for x in errors if not x.startswith('값 확인 필요:')]
+                    soft_errors = [x for x in errors if x.startswith('값 확인 필요:')]
+                    if hard_errors or (missing and not failed):
+                        status = '오류 후보'
+                    elif soft_errors or failed or detected == '미확정':
+                        status = '확인 필요'
+                    else:
+                        status = '본문 확인 완료'
+                    issue = ' / '.join(
+                        hard_errors
+                        + soft_errors
+                        + ([('확인 필요: ' if failed else '누락 의심: ')+'·'.join(missing)] if missing else [])
+                    )
                     detail = f'OCR 처리 {done}장 / 미검사·불확실 {failed}장'
                     if failed:
                         if status != '오류 후보':
