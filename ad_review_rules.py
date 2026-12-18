@@ -109,6 +109,29 @@ FIELD_SPECS = {
 RESIDENTIAL_ONLY = {"방 수", "욕실 수", "해당동"}
 NONRESIDENTIAL_ONLY = {"주차 가능 여부"}
 
+# 블로그 매물 광고 검수 필수항목: 하나라도 없으면 누락 의심.
+REQUIRED_BLOG_FIELDS = [
+    "건물명",
+    "소재지",
+    "중개대상물 종류",
+    "거래형태",
+    "가격",
+    "해당동",
+    "해당층",
+    "총층",
+    "공급면적",
+    "전용면적",
+    "방 수",
+    "욕실 수",
+    "방향",
+    "입주가능일",
+    "관리비",
+    "주차 가능 여부",
+    "총 주차대수",
+    "사용승인일",
+    "매물 특징",
+]
+
 
 def _normalize(text):
     text = unicodedata.normalize("NFKC", text or "")
@@ -283,11 +306,9 @@ def review(title, body, kind="자동", incomplete=False):
     _apply_combined_rows(body, values, seen)
     _apply_context_inference(title, body, values, seen)
 
-    required = list(values)
-    if kind != "주거":
-        required = [k for k in required if k not in RESIDENTIAL_ONLY]
-    if kind == "주거":
-        required = [k for k in required if k not in NONRESIDENTIAL_ONLY]
+    # 블로그 광고 검수에서는 매물 유형과 관계없이 아래 필수항목을 모두 확인한다.
+    # 사용자가 지정한 항목 중 하나라도 확인되지 않으면 누락 의심으로 처리한다.
+    required = list(REQUIRED_BLOG_FIELDS)
 
     rows = []
     for key in required:
