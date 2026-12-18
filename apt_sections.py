@@ -57,7 +57,7 @@ _CSS = f"""
   background:#0B0B0B; border:1px solid #303030; border-radius:14px; padding:22px;
   color:#F4F4F4;
 }}
-.st-key-apt_table {{ padding:0; overflow:hidden; }}
+.st-key-apt_table {{ padding:0 0 14px; overflow:visible; }}
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
 .st-key-apt_monthly *, .st-key-apt_region *, .st-key-apt_table * {{
   font-family:'IBM Plex Sans KR', sans-serif;
@@ -98,7 +98,8 @@ _CSS = f"""
 .apt-empty {{ padding:28px 22px; color:#B6B6B6; font-size:14px; }}
 
 .st-key-apt_table [data-testid="stHorizontalBlock"],
-.st-key-apt_table [data-testid="stRadio"] {{ padding:0 22px; }}
+.st-key-apt_table [data-testid="stRadio"],
+.st-key-apt_table [data-testid="stCaptionContainer"] {{ padding:0 22px; }}
 </style>
 """
 
@@ -225,7 +226,46 @@ def render_charts(df: pd.DataFrame):
 # ─────────────────────────────────────────────────────────────
 # 3. 입주 예정 단지 표
 # ─────────────────────────────────────────────────────────────
-def render_table(df: pd.DataFrame):
+def apartment_page(total, key, context):
+    """Return a clamped page and reset to page 1 when the search/sort changes."""
+    pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    if st.session_state.get(f"{key}_context") != context:
+        st.session_state[f"{key}_context"] = context
+        st.session_state[key] = 1
+    page = min(max(1, st.session_state.get(key, 1)), pages)
+    st.session_state[key] = page
+    start = (page - 1) * PAGE_SIZE
+    end = min(start + PAGE_SIZE, total)
+    if total:
+        st.caption(f"전체 {total:,}개 중 {start + 1:,}~{end:,}번 · {page}/{pages}페이지")
+    return page, pages, start, end
+
+
+def apartment_pager(page, pages, key):
+    """Numbered page selector and previous/next navigation below each list."""
+    if pages <= 1:
+        return
+    selector = f"{key}_selector"
+
+    def select_page():
+        st.session_state[key] = st.session_state[selector]
+
+    def move_page(target):
+        st.session_state[key] = target
+
+    st.divider()
+    prev, middle, nxt = st.columns([1, 2, 1])
+    prev.button("‹ 이전", disabled=page <= 1, key=f"{key}_prev",
+                on_click=move_page, args=(page - 1,), use_container_width=True)
+    st.session_state[selector] = page
+    middle.selectbox("페이지 번호", list(range(1, pages + 1)), index=None,
+                     format_func=lambda n: f"{n} / {pages} 페이지",
+                     key=selector, on_change=select_page, label_visibility="collapsed")
+    nxt.button("다음 ›", disabled=page >= pages, key=f"{key}_next",
+               on_click=move_page, args=(page + 1,), use_container_width=True)
+
+
+def render_table(df: pd.DataFrame, context=()):
     _css()
     d = _prepare(df)
     with st.container(key="apt_table"):
@@ -245,12 +285,11 @@ def render_table(df: pd.DataFrame):
         else:
             d = d.sort_values("units", ascending=False)
 
-        pages = max(1, -(-len(d) // PAGE_SIZE))
-        page = min(max(1, st.session_state.get("apt_page", 1)), pages)
-        view = d.iloc[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
+        page, pages, start, end = apartment_page(len(d), "apt_table_page", (context, order))
+        view = d.iloc[start:end]
 
         body = []
-        for row in view.itertuples(index=False):
+        for number, row in enumerate(view.itertuples(index=False), start=start + 1):
             bg, fg = SOURCE_TAGS.get(row.source, TAG_DEFAULT)
             region = f"{row.sido} {row.sigungu}".strip()
             naver = _safe_url(row.naver)
@@ -261,6 +300,7 @@ def render_table(df: pd.DataFrame):
             tag = f'<span class="apt-tag" style="background:{bg};color:{fg}">{_esc(row.source)}</span>' if row.source else ""
             body.append(
                 "<tr>"
+                f'<td class="num apt-mono">{number:,}</td>'
                 f'<td class="apt-mono">{_esc(row.month.replace("-", "."))}</td>'
                 f'<td class="sub">{_esc(region)}</td>'
                 f'<td class="strong">{name}</td>'
@@ -272,20 +312,11 @@ def render_table(df: pd.DataFrame):
             )
         st.markdown(
             '<div class="apt-scroll"><table class="apt-table"><thead><tr>'
-            "<th>입주예정월</th><th>지역</th><th>단지명</th>"
+            '<th class="num">번호</th><th>입주예정월</th><th>지역</th><th>단지명</th>'
             '<th class="num">세대수</th><th>시공사</th><th>출처</th><th>원문</th>'
             f"</tr></thead><tbody>{''.join(body)}</tbody></table></div>",
             unsafe_allow_html=True,
         )
 
-        if pages > 1:
-            c1, c2, c3 = st.columns([1, 2, 1])
-            if c1.button("‹ 이전", disabled=page <= 1, key="apt_prev"):
-                st.session_state["apt_page"] = page - 1
-                st.rerun()
-            c2.markdown(f'<div style="text-align:center;padding-top:8px" class="apt-mono">{page} / {pages}</div>',
-                        unsafe_allow_html=True)
-            if c3.button("다음 ›", disabled=page >= pages, key="apt_next"):
-                st.session_state["apt_page"] = page + 1
-                st.rerun()
+        apartment_pager(page, pages, "apt_table_page")
         st.write("")
