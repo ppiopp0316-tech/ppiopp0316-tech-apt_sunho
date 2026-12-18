@@ -195,7 +195,7 @@ def render_blog_checker():
                                 raw = bytes(data[:5_000_000]).decode(resp.encoding or 'utf-8', errors='replace')
                                 doc = html.fromstring(raw)
                                 visible = ' '.join(doc.xpath('//body//text()[not(ancestor::script) and not(ancestor::style)]'))
-                                if '페이지를 찾을 수 없습니다' in body:
+                                if '페이지를 찾을 수 없습니다' in visible:
                                     st.warning('페이지 오류 화면: HTTP 200이어도 정상 조회가 아닙니다.')
                                 keys = ['공급면적','전용면적','해당층','총층','관리비','입주가능일','방향','매물번호']
                                 st.write('매물번호 포함 여부(HTML):', article.strip() in raw)
