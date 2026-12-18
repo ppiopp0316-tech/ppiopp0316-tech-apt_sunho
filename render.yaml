@@ -17,3 +17,18 @@ services:
         value: "false"
 
 # redeploy-trigger: 2026-12-18-missing-only
+
+  - type: web
+    name: adplanning-writer-review
+    runtime: docker
+    plan: 1c-2g
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile.writer
+    healthCheckPath: /_stcore/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: STREAMLIT_SERVER_HEADLESS
+        value: "true"
+      - key: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+        value: "false"
