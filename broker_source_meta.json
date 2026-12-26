@@ -1,7 +1,7 @@
 {
   "source": "전국공인중개사사무소표준데이터",
   "url": "https://api.data.go.kr/openapi/tn_pubr_public_med_office_api",
-  "retrieved_at": "2026-12-24T06:31:56.950245+00:00",
+  "retrieved_at": "2026-12-26T06:24:00.452810+00:00",
   "raw_rows": 76240,
   "api_total_count": 76240,
   "columns": [
