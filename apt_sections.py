@@ -53,13 +53,15 @@ _CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
-.st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table {{
+.st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
+.st-key-broker_monthly, .st-key-broker_region {{
   background:#0B0B0B; border:1px solid #303030; border-radius:14px; padding:22px;
   color:#F4F4F4;
 }}
 .st-key-apt_table {{ padding:0 0 14px; overflow:visible; }}
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
-.st-key-apt_monthly *, .st-key-apt_region *, .st-key-apt_table * {{
+.st-key-apt_monthly *, .st-key-apt_region *, .st-key-apt_table *,
+.st-key-broker_monthly, .st-key-broker_region, .st-key-broker_monthly *, .st-key-broker_region * {{
   font-family:'IBM Plex Sans KR', sans-serif;
 }}
 .st-key-apt_monthly .apt-mono, .st-key-apt_region .apt-mono, .st-key-apt_table .apt-mono {{
@@ -221,6 +223,75 @@ def render_charts(df: pd.DataFrame):
         _render_monthly(d)
     with right:
         _render_region(d)
+
+
+def broker_chart_data(recent, today, days):
+    """Count the same registration records as the recent-new metric."""
+    today = pd.Timestamp(today).normalize()
+    start = today - pd.Timedelta(days=int(days) - 1)
+    dates = pd.to_datetime(recent["개설등록일자_dt"], errors="coerce")
+    valid = dates.between(start, today)
+    periods = pd.period_range(start, today, freq="M")
+    counts = dates[valid].dt.to_period("M").value_counts().reindex(periods, fill_value=0)
+    monthly = pd.DataFrame({"month": counts.index.astype(str), "count": counts.values})
+    monthly["is_now"] = monthly["month"].eq(today.strftime("%Y-%m"))
+    monthly["label"] = monthly["month"].str[2:].str.replace("-", ".", regex=False)
+    regions = recent.loc[valid, "시도"].fillna("").astype(str).str.strip()
+    regions = regions.map(lambda v: SIDO_SHORT.get(v, v if v in SIDO_SHORT.values() else "지역 미확인"))
+    regional = regions.value_counts().sort_values(ascending=False)
+    return monthly, regional
+
+
+def render_broker_charts(recent, today, days):
+    """Monthly new-office counts and province shares, styled like apartment charts."""
+    _css()
+    monthly, regional = broker_chart_data(recent, today, days)
+    total = int(regional.sum())
+    left, right = st.columns([2, 1], gap="small")
+    with left, st.container(key="broker_monthly"):
+        st.markdown(
+            f"""<div class="apt-head">
+              <h3 class="apt-h2">월별 신규 부동산 등록 수</h3>
+              <div class="apt-legend">
+                <span><i class="apt-dot" style="background:{HIGHLIGHT}"></i>이번 달</span>
+                <span><i class="apt-dot" style="background:{ACCENT}"></i>신규 등록</span>
+              </div></div>""", unsafe_allow_html=True)
+        if not total:
+            st.caption("선택 기간에 조회된 신규 등록이 없습니다.")
+        else:
+            x = alt.X("label:N", sort=None, title=None,
+                      axis=alt.Axis(labelAngle=-45 if len(monthly) > 8 else 0,
+                                    labelFontSize=11, labelColor="#B6B6B6",
+                                    ticks=False, domainColor="#515151"))
+            y = alt.Y("count:Q", title=None, axis=alt.Axis(
+                      labelColor="#B6B6B6", gridColor="#262b32",
+                      tickMinStep=1, format=",d"), scale=alt.Scale(zero=True))
+            bars = alt.Chart(monthly).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+                x=x, y=y,
+                color=alt.condition("datum.is_now", alt.value(HIGHLIGHT), alt.value(ACCENT)),
+                tooltip=[alt.Tooltip("month:N", title="등록월"),
+                         alt.Tooltip("count:Q", title="신규 업체 수", format=",d")])
+            labels = alt.Chart(monthly).mark_text(dy=-8, fontSize=11, color="#D0D6DF").encode(
+                x=x, y=y, text=alt.Text("count:Q", format=",d"))
+            st.altair_chart((bars + labels).properties(height=260)
+                            .configure_view(strokeWidth=0).configure(background="#0B0B0B"),
+                            width="stretch", theme=None)
+    with right, st.container(key="broker_region"):
+        st.markdown('<h3 class="apt-h2">시·도별 신규 부동산 비중</h3>', unsafe_allow_html=True)
+        if not total:
+            st.caption("선택 기간에 조회된 신규 등록이 없습니다.")
+        else:
+            top = regional.head(TOP_REGIONS)
+            rest = int(regional.iloc[TOP_REGIONS:].sum())
+            items = list(top.items()) + ([("기타", rest)] if rest else [])
+            maxv = max(v for _, v in items)
+            rows = "".join(
+                f'<div class="apt-region-row"><div class="apt-region-top"><b>{_esc(name)}</b>'
+                f'<span class="apt-mono">{v:,}개 · {v / total * 100:.1f}%</span></div>'
+                f'<div class="apt-track"><div class="apt-fill" style="width:{v / maxv * 100:.1f}%"></div></div></div>'
+                for name, v in items)
+            st.markdown(rows, unsafe_allow_html=True)
+    st.caption(f"최근 {days}일 전체 신규 등록 기준 · 동일 주소지·지역별 최소 업체 수는 상세 목록에 적용")
 
 
 # ─────────────────────────────────────────────────────────────

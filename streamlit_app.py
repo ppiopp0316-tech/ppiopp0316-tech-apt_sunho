@@ -5,7 +5,7 @@ from urllib.parse import unquote, quote
 import pandas as pd
 import requests
 import streamlit as st
-from apt_sections import render_charts, render_table, apartment_page, apartment_pager
+from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
                        filter_apartments, naver_search_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
 
@@ -978,6 +978,7 @@ def render_broker_db():
     else:
         c3.metric(f'{min_count}개 이상 지역', f'{len(stats):,}곳')
     c4.metric('오늘 등록일인 업체', f"{(df['개설등록일자_dt'] == today_ts).sum():,}개")
+    render_broker_charts(recent, today_ts, int(days))
 
     if latest_data_date:
         st.caption(f"지역별 원천자료 기준일: {df['데이터기준일자'].min()} ~ {latest_data_date} · 유효 등록일 {valid_dates:,}건")
