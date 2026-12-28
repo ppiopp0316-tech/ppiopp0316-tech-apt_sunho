@@ -665,6 +665,12 @@ def clean_apt_name(v):
     return re.sub(r'\s+', ' ', s).strip(' -_/') or original
 
 
+NAVER_MAP_OVERRIDES = {
+    # 단지별로 확인된 지도 위치, 거래유형, 중개사 표시 설정 등을 그대로 유지한다.
+    '강릉자이파인베뉴': 'https://fin.land.naver.com/map?layer=NobwRAlgJmBcYGMD2BbADgGwKYA8D6UWALgIYQZgA0YaJATiSgM5zjLrY4CSMsAjAGYAHAHYhQgL7UmWeggAWABXqMWscKQBGcMEQYA7JiQREISfWAkSAukA&tradeTypes=A1&realEstateTypes=A05-A06-A07-C02-C03-E03-D02-A01&center=3AzQGQ-2ATv7c&zoom=17.010685565515594&showRealtors=true',
+}
+
+
 NAVER_COMPLEX_OVERRIDES = {
     # 확인된 네이버 단지번호는 직접 단지 페이지로 연결.
     '영종오션파크모아엘가그랑데': '154081',
@@ -680,6 +686,10 @@ def naver_apt_url(row):
     """
     name = clean_apt_name(row.get('단지명', ''))
     key = nname(name)
+
+    map_url = NAVER_MAP_OVERRIDES.get(key, '')
+    if map_url:
+        return map_url
 
     complex_no = NAVER_COMPLEX_OVERRIDES.get(key, '')
     if complex_no:
@@ -850,7 +860,7 @@ def render_apartment_db():
             naver_url = naver_apt_url(r)
             st.markdown(
                 f"<div class='apt-card'><div class='movein'>{number:,}번 · 📅 {r['입주예정월']} 입주예정</div>"
-                f"<div class='apt-name'><a href='{naver_url}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
+                f"<div class='apt-name'><a href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
                 f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div></div>",
                 unsafe_allow_html=True
             )
