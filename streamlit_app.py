@@ -5,6 +5,7 @@ from urllib.parse import unquote, quote
 import pandas as pd
 import requests
 import streamlit as st
+from kic_sources import (EXTRA, BASIS, registry_frame, merge_registry, lookup_factory, lookup_permit, APIError)
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts, render_kic_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
                        filter_apartments, naver_search_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
@@ -16,6 +17,7 @@ SUPPLEMENT_PATH = BASE_DIR / 'supplemental_verified.csv'
 BROKER_LOCAL_PATH = BASE_DIR / 'broker_offices.csv.gz'
 KIC_PATH = BASE_DIR / 'knowledge_industry_centers.csv'
 KIC_CANDIDATE_PATH = BASE_DIR / 'knowledge_industry_candidates.csv'
+KIC_REGISTRY_PATH = BASE_DIR / 'knowledge_industry_factoryon.csv.gz'
 APPLYHOME_API = 'https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail'
 LH_URL = 'https://apply.lh.or.kr/lhapply/apply/noti/sp/list.do?mi=1042&sUppAisTpCd=06'
 
@@ -1102,14 +1104,72 @@ def load_kic_file(path_str, mtime_ns):
     return df[KIC_COLUMNS].copy()
 
 
+@st.cache_data(show_spinner=False)
+def load_factory_registry(path_str, mtime_ns):
+    return registry_frame(pd.read_csv(path_str, dtype=str, encoding='utf-8-sig').fillna(''))
+
+
 def load_kic_db():
     parts = [load_kic_file(str(path), path.stat().st_mtime_ns)
              for path in (KIC_PATH, KIC_CANDIDATE_PATH) if path.exists()]
-    if not parts:
-        return pd.DataFrame(columns=KIC_COLUMNS)
-    # The published verified record always takes precedence over a candidate.
-    result = pd.concat(parts, ignore_index=True)
-    return result.drop_duplicates(['센터명', '주소'], keep='first')
+    result = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=KIC_COLUMNS)
+    result = result.drop_duplicates(['센터명', '주소'], keep='first')
+    if KIC_REGISTRY_PATH.exists():
+        registry = load_factory_registry(str(KIC_REGISTRY_PATH), KIC_REGISTRY_PATH.stat().st_mtime_ns)
+        return merge_registry(result, registry)
+    return merge_registry(result, pd.DataFrame(columns=KIC_COLUMNS + EXTRA))
+
+
+def render_kic_api_lookup(df):
+    with st.expander('공식 API 조회 · 팩토리온 / 건축HUB', expanded=False):
+        st.caption('실시간 등록공장 또는 건축인허가 원문 조회입니다. 조회 결과는 센터 입주일로 자동 확정하지 않습니다.')
+        key = normalize_key(get_secret('DATA_GO_KR_API_KEY') or get_secret('KIC_SERVICE_KEY') or get_secret('APPLYHOME_SERVICE_KEY'))
+        if not key:
+            st.caption('서버 인증키 설정 필요: KIC_SERVICE_KEY 또는 기존 공공데이터포털 키')
+            return
+        a, b = st.tabs(['팩토리온 등록업체', '건축HUB 인허가'])
+        with a:
+            companies = sorted({str(v) for v in df['등록회사명'] if str(v) not in ('', '미확인')})
+            company = st.selectbox('등록 회사명', ['직접 입력'] + companies, key='factory_company')
+            with st.form('factory_api_lookup'):
+                if company == '직접 입력':
+                    company = st.text_input('회사명', key='factory_company_text')
+                address = st.text_input('주소 조건 (선택)')
+                page = st.number_input('조회 페이지', min_value=1, value=1, step=1, key='factory_api_page')
+                submitted = st.form_submit_button('팩토리온 조회')
+            if submitted:
+                try:
+                    rows, total = lookup_factory(key, company, address, page)
+                    st.success(f'API 정상 응답 · 전체 {total:,}건 · 페이지 {page}')
+                    fields = {'cmpnyNm': '회사명', 'rnAdres': '주소', 'cmpnyTelno': '회사전화번호', 'cvplChrgOrgnztNm': '관할기관'}
+                    if rows:
+                        st.dataframe(pd.DataFrame(rows).reindex(columns=fields).rename(columns=fields), hide_index=True, width='stretch')
+                    else:
+                        st.caption('일치하는 등록공장이 없습니다.')
+                except APIError as exc:
+                    st.warning(str(exc))
+        with b:
+            st.caption('법정동코드 앞 5자리(시군구), 뒤 5자리(법정동)를 입력합니다. 번지를 지정하면 해당 필지로 좁힙니다.')
+            with st.form('permit_api_lookup'):
+                x, y = st.columns(2)
+                sigungu = x.text_input('시군구코드 (5자리)', max_chars=5)
+                bjdong = y.text_input('법정동코드 (5자리)', max_chars=5)
+                bun = x.text_input('본번 (선택)', max_chars=4)
+                ji = y.text_input('부번 (선택)', max_chars=4)
+                plat = st.selectbox('대지 구분', ['0', '1', '2'], format_func=lambda v: {'0':'대지','1':'산','2':'블록'}[v])
+                page = st.number_input('조회 페이지', min_value=1, value=1, step=1, key='permit_api_page')
+                submitted = st.form_submit_button('건축HUB 조회')
+            if submitted:
+                try:
+                    rows, total = lookup_permit(key, sigungu.strip(), bjdong.strip(), bun.strip(), ji.strip(), plat, page)
+                    st.success(f'API 정상 응답 · 전체 {total:,}건 · 페이지 {page}')
+                    fields = {'bldNm':'건물명', 'platPlc':'대지 위치', 'mainPurpsCdNm':'주용도', 'archPmsDay':'허가일', 'stcnsSchedDay':'착공예정일', 'realStcnsDay':'실제 착공일', 'useAprDay':'사용승인일', 'totArea':'연면적'}
+                    if rows:
+                        st.dataframe(pd.DataFrame(rows).reindex(columns=fields).rename(columns=fields), hide_index=True, width='stretch')
+                    else:
+                        st.caption('조회된 인허가 정보가 없습니다.')
+                except APIError as exc:
+                    st.warning(str(exc))
 
 
 def render_kic_notes(today):
@@ -1120,6 +1180,7 @@ def render_kic_notes(today):
         st.caption('준공예정일은 입주시작일이 아닙니다. 미확인 날짜는 추정하지 않습니다.')
         st.caption('일정 미확인 후보는 공식 자료에 사업이 확인됐으나 최신 현황·준공/입주일 재확인이 필요한 센터입니다.')
         st.caption('전국 원천자료: https://www.data.go.kr/data/15117154/fileData.do')
+        st.caption(f'팩토리온 원천 목록 기준일: {BASIS}. 원천 상태는 현재 상태가 아니며, 등록회사명은 시행사와 다를 수 있습니다.')
 
 
 def render_kic_db():
@@ -1132,12 +1193,16 @@ def render_kic_db():
         render_kic_notes(today)
         return
 
-    df = prepare_kic(df, today)
+    metadata = df[EXTRA].copy()
+    df = prepare_kic(df, today).join(metadata)
+    df.loc[df['영업우선순위'].eq(9), '구분'] = '기간 외·완료'
+    df['구분'] = df['구분'].replace('공사 중 · 일정 미확인', '신규 사업 후보 · 일정 미확인')
     with st.sidebar:
         st.header('🏭 지식산업센터 검색 조건')
         region = st.selectbox('시도', ['전체'] + SIDOS, key='kic_region')
         scope = st.selectbox('조회 범위', ['향후 12개월 + 미확인 후보', '향후 12개월', '일정 미확인 후보', '전체 보관자료'], key='kic_scope')
-        status = st.selectbox('일정 구분', ['전체', '입주 예정', '준공 예정 · 입주일 미확인', '공사 중 · 일정 미확인'], key='kic_status')
+        status = st.selectbox('일정 구분', ['전체', '입주 예정', '준공 예정 · 입주일 미확인', '신규 사업 후보 · 일정 미확인'], key='kic_status')
+        build_status = st.selectbox('원천 건축상태', ['전체', '건축중', '미착공', '미확인', '건축완료'], key='kic_build_status')
         year = st.selectbox('일정 연도', ['전체'] + sorted(set(df.loc[df['일정월'].str.match(r'\d{4}-\d{2}'), '일정월'].str[:4])), key='kic_year')
         month = st.selectbox('일정 월', ['전체'] + [f'{m:02d}' for m in range(1, 13)], key='kic_month')
         keyword = st.text_input('센터명·주소·시행사·시공사 검색', key='kic_keyword')
@@ -1146,7 +1211,9 @@ def render_kic_db():
     elif scope == '향후 12개월':
         df = df[df['구분'].isin(['입주 예정', '준공 예정 · 입주일 미확인'])]
     elif scope == '일정 미확인 후보':
-        df = df[df['구분'].eq('공사 중 · 일정 미확인')]
+        df = df[df['구분'].eq('신규 사업 후보 · 일정 미확인')]
+    if build_status != '전체':
+        df = df[df['원천 건축상태'].eq(build_status)]
     if year != '전체':
         df = df[df['일정월'].str[:4].eq(year)]
     if month != '전체':
@@ -1156,25 +1223,25 @@ def render_kic_db():
     if status != '전체':
         df = df[df['구분'].eq(status)]
     if keyword.strip():
-        cols = ['센터명', '주소', '시행사', '시공사']
+        cols = ['센터명', '주소', '시행사', '시공사', '등록회사명']
         df = df[df[cols].astype(str).apply(lambda c: c.str.contains(keyword.strip(), case=False, regex=False)).any(axis=1)]
     df = df.assign(_sort_date=df['입주시작일_dt'].fillna(df['준공예정일_dt']))
-    df = df.sort_values(['_sort_date', '센터명'], na_position='last')
+    df = df.sort_values(['_sort_date', '영업우선순위', '센터명'], na_position='last')
     c1, c2, c3, c4 = st.columns(4)
     c1.metric('조회 센터', f'{len(df):,}개')
     c2.metric('입주 예정', f"{df['구분'].eq('입주 예정').sum():,}개")
     c3.metric('준공 예정', f"{df['구분'].eq('준공 예정 · 입주일 미확인').sum():,}개")
-    c4.metric('일정 미확인 후보', f"{df['구분'].eq('공사 중 · 일정 미확인').sum():,}개")
+    c4.metric('일정 미확인 후보', f"{df['구분'].eq('신규 사업 후보 · 일정 미확인').sum():,}개")
     render_kic_charts(df)
     st.subheader('지식산업센터 목록')
-    view = df[['구분'] + KIC_COLUMNS].replace('', '미확인')
+    view = df[['구분'] + KIC_COLUMNS + EXTRA].replace('', '미확인').drop(columns=['영업우선순위'])
     view.insert(0, '번호', range(1, len(view) + 1))
     view['위치'] = view.apply(lambda row: 'https://map.naver.com/p/search/' + quote(str(row['센터명']) + ' ' + str(row['주소']), safe=''), axis=1) if len(view) else pd.Series(dtype=str)
     kic_view = st.radio('보기 방식', ['📋 표 보기', '📱 모바일 보기'], horizontal=True, key='kic_view_mode')
     if view.empty:
         st.info('조회 조건에 맞는 센터가 없습니다.')
     else:
-        page, pages, start, end = apartment_page(len(view), 'kic_list_page', (region, scope, status, year, month, keyword, kic_view))
+        page, pages, start, end = apartment_page(len(view), 'kic_list_page', (region, scope, status, build_status, year, month, keyword, kic_view))
         subset = view.iloc[start:end]
         if kic_view == '📱 모바일 보기':
             for _, row in subset.iterrows():
@@ -1184,11 +1251,12 @@ def render_kic_db():
                     st.write(row['주소'])
                     st.write('준공예정:', row['준공예정일'], ' / 입주시작:', row['입주시작일'])
                     st.write('시행사:', row['시행사'], ' / 시공사:', row['시공사'])
+                    st.write('등록 회사:', row['등록회사명'], ' / 원천 기준일:', row['원천 기준일'])
                     st.caption(row['사업상태'] + ' · ' + row['검증상태'])
                     if row['출처URL'].startswith(('https://', 'http://')):
                         st.link_button('공식 출처 보기', row['출처URL'])
         else:
-            cols = ['번호', '센터명', '구분', '시도', '시군구', '준공예정일', '입주시작일', '주소', '시행사', '시공사', '연락처', '사업상태', '검증상태', '위치', '출처URL']
+            cols = ['번호', '센터명', '구분', '시도', '시군구', '준공예정일', '입주시작일', '주소', '등록회사명', '시행사', '시공사', '연락처', '원천 건축상태', '원천 기준일', '사업상태', '검증상태', '위치', '출처URL']
             st.dataframe(subset[cols], hide_index=True, width='stretch', height=min(650, 80 + 35*len(subset)),
                          column_config={'위치': st.column_config.LinkColumn('네이버 지도', display_text='지도 보기'),
                                         '출처URL': st.column_config.LinkColumn('공식 출처', display_text='원문 보기')})
@@ -1200,6 +1268,7 @@ def render_kic_db():
                            file_name=f'지식산업센터_입주예정_{date.today()}.xlsx',
                            mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                            width="stretch")
+    render_kic_api_lookup(df)
     render_kic_notes(today)
 
 
