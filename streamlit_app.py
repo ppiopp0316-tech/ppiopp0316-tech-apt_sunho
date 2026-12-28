@@ -1369,55 +1369,68 @@ def render_home_broker_list(stats, available):
     st.caption('확보 자료 기준 · 10곳 이상 급증 / 5~9곳 집중 / 4곳 관심')
 
 
+def select_home_panel(panel):
+    st.session_state['home_panel'] = panel
+
+
+def render_home_kic():
+    st.markdown('<div class="home-section">지식산업센터 주요 현황</div>', unsafe_allow_html=True)
+    try:
+        today = pd.Timestamp.now(tz='Asia/Seoul').date()
+        raw = load_kic_db()
+        if raw.empty:
+            st.caption('확보된 센터 자료가 없습니다.')
+            return
+        df = prepare_kic(raw, today).join(raw[EXTRA])
+        start = pd.Timestamp(today)
+        end = start + pd.DateOffset(months=3)
+        upcoming = df[df['입주시작일_dt'].between(start, end)].sort_values('입주시작일_dt')
+        c1, c2, c3 = st.columns(3)
+        c1.metric('3개월 내 입주 예정', f'{len(upcoming):,}개')
+        c2.metric('분양 중', '미확인')
+        c3.metric('최근 30일 신규 등록', '미확인')
+        st.caption('분양 상태 및 신규 등록일은 공식 확인 자료 확보 후 집계합니다.')
+        st.markdown('**주요 입주 예정 지식산업센터**')
+        if upcoming.empty:
+            st.caption('확인된 입주 예정 센터가 없습니다.')
+        else:
+            for _, row in upcoming.iterrows():
+                url = 'https://map.naver.com/p/search/' + quote(str(row['센터명']) + ' ' + str(row['주소']), safe='')
+                st.markdown(f"[{html.escape(str(row['센터명']))}]({url}) · {html.escape(str(row['시도']))} {html.escape(str(row['시군구']))} · {row['입주시작일_dt']:%Y-%m}")
+    except Exception:
+        st.caption('지식산업센터 자료를 불러오지 못했습니다. 전체 DB에서 확인해 주세요.')
+
+
 def render_home():
-    try:
-        broker_df, _ = load_broker_source()
-        broker_available = not broker_df.empty
-        broker_stats, _ = broker_area_stats(broker_df, 183, 4)
-        if not broker_stats.empty:
-            broker_stats = broker_stats.sort_values(['신규수','최근개업일','지역'], ascending=[False,False,True])
-    except Exception:
-        broker_stats, broker_available = pd.DataFrame(), False
-    try:
-        preview, today, until, incomplete = home_apartment_preview()
-    except Exception:
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-        today = datetime.now(ZoneInfo('Asia/Seoul')).date()
-        until = (pd.Timestamp(today) + pd.DateOffset(months=1)).date()
-        preview, incomplete = pd.DataFrame(), True
     st.markdown('''<div class="home-hero">
         <div class="home-kicker">부동산 데이터 플랫폼</div>
         <h1 class="home-heading">전국입주 DB</h1>
         <div class="home-desc">아파트 입주 일정, 신규 부동산, 지식산업센터 정보를 한눈에 확인하세요.</div>
     </div>''', unsafe_allow_html=True)
+    panel = st.session_state.get('home_panel', '아파트 입주 DB')
     with st.container(key='home_primary'):
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            count = len(preview)
-            total = int(preview['세대수'].sum()) if count else 0
-            largest = int(preview['세대수'].max()) if count else 0
-            stats = f'{count:,}개 · {total:,}세대 · 최대 {largest:,}세대' if count else '해당 단지 없음 또는 자료 미확인'
-            home_card('▥', '아파트 입주 DB', '1개월 내 입주예정 | 500세대 이상 · ' + stats,
-                      '아파트 입주 DB 열기 →', '아파트 입주 DB', 'home_apt')
-        with c2:
-            home_card('⊞', '신규 부동산 DB', f'최근 183일 · 신규 4곳 이상 지역 {len(broker_stats):,}곳' if broker_available else '자료 연결 미확인',
-                      '신규 부동산 DB 열기 →', '신규 부동산 DB', 'home_broker')
-        with c3:
-            home_card('▧', '지식산업센터 DB', '지식산업센터 정보를 조회합니다.',
-                      '지식산업센터 DB 열기 →', '지식산업센터 DB', 'home_kic')
-    render_home_broker_list(broker_stats, broker_available)
-    st.markdown('<div class="home-section">빠른 메뉴</div>', unsafe_allow_html=True)
-    with st.container(key='home_quick'):
-        left, right = st.columns(2)
-        with left:
-            home_card('⌕', '입주 단지 검색', '아파트 입주 예정 단지를 찾습니다.',
-                      '입주 단지 검색 →', '아파트 입주 DB', 'home_search')
-        with right:
-            home_card('◎', '지역별 조회', '지역별 신규 부동산 데이터를 조회합니다.',
-                      '지역별 조회 →', '신규 부동산 DB', 'home_region', True)
-
-    render_home_apartment_list(preview, today, until, incomplete)
+        for col, name, desc in zip(st.columns(3), ['아파트 입주 DB','신규 부동산 DB','지식산업센터 DB'], ['1개월 내 입주 · 500세대 이상','최근 183일 · 신규 4곳 이상','3개월 내 입주 및 분양 현황']):
+            with col:
+                st.caption(desc)
+                st.button(name, key='home_panel_' + name, type='primary' if panel == name else 'secondary', width='stretch', on_click=select_home_panel, args=(name,))
+    if panel == '아파트 입주 DB':
+        try:
+            preview, today, until, incomplete = home_apartment_preview()
+            render_home_apartment_list(preview, today, until, incomplete)
+        except Exception:
+            st.caption('입주 자료 연결 미확인')
+    elif panel == '신규 부동산 DB':
+        try:
+            df, _ = load_broker_source()
+            stats, _ = broker_area_stats(df, 183, 4)
+            if not stats.empty:
+                stats = stats.sort_values(['신규수','최근개업일','지역'], ascending=[False,False,True])
+            render_home_broker_list(stats, not df.empty)
+        except Exception:
+            st.caption('신규 부동산 자료 연결 미확인')
+    else:
+        render_home_kic()
+    st.button(panel + ' 전체 보기 →', key='home_panel_full', width='stretch', on_click=open_page, args=(panel, panel == '신규 부동산 DB'))
 
 
 def main():
