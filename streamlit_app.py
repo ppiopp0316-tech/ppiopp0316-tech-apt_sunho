@@ -1122,18 +1122,13 @@ def render_broker_db():
             st.caption('도로명·건물번호 또는 지번이 같은 신규 업체를 모두 포함합니다. 호수 미확인 업체도 포함하며 중복 등록은 제외합니다.')
         region_choices = ['전체'] + sorted(building_stats['시도'].dropna().unique().tolist())
         building_sido = st.selectbox('건물 조회 시도', region_choices, key='broker_building_sido')
-        building_keyword = st.text_input('건물 주소 또는 업체명 검색', key='broker_building_keyword').strip()
         matched = building_stats.copy()
         if building_sido != '전체':
             matched = matched[matched['시도'].eq(building_sido)]
-        if building_keyword:
-            details_match = building_details['중개사무소명'].str.contains(building_keyword, case=False, regex=False)
-            names_match = building_details.loc[details_match, '건물주소']
-            matched = matched[matched['건물주소'].str.contains(building_keyword, case=False, regex=False) | matched['건물주소'].isin(names_match)]
         all_matches = building_details[building_details['건물주소'].isin(matched['건물주소'])].copy()
         st.caption(f'조건에 맞는 주소지 {len(matched):,}곳 · 전체 신규 업체 {len(all_matches):,}개')
         if matched.empty:
-            st.info('현재 수집 자료에서 조건에 맞는 건물이 없습니다. 조회 기간이나 검색어를 변경해 보세요.')
+            st.info('현재 수집 자료에서 조건에 맞는 건물이 없습니다. 조회 기간이나 시도를 변경해 보세요.')
         else:
             st.dataframe(matched, hide_index=True, width='stretch', height=min(500, 80 + len(matched)*35))
             all_matches['주소지 신규업체수'] = all_matches['건물주소'].map(matched.set_index('건물주소')['신규업체수'])
