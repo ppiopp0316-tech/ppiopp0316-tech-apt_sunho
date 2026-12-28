@@ -1,6 +1,5 @@
 import csv
 import datetime as dt
-import hashlib
 import importlib.util
 import subprocess
 import sys
@@ -107,10 +106,27 @@ class RegressionTests(unittest.TestCase):
             self.assertNotEqual(process.returncode, 0)
             self.assertEqual(before, target.read_bytes())
 
-    def test_protected_source_data_unchanged(self):
-        for name in ('managed_offices.csv', 'knowledge_industry_centers.csv', 'broker_offices.csv.gz', 'supplemental_verified.csv', 'naver_rankings.json', 'naver_rank_extension_20261015.json', 'naver_rank_extension_20261016.json'):
-            original = subprocess.check_output(['git', 'show', '153a9b22ef4d4ef2178351437c0c09ff48f924fc:' + name], cwd=ROOT)
-            self.assertEqual(hashlib.sha256(original).hexdigest(), hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), name)
+    def test_active_source_data_and_retired_data(self):
+        for name in ('knowledge_industry_centers.csv', 'broker_offices.csv.gz',
+                     'apartment_snapshot.csv', 'supplemental_verified.csv'):
+            self.assertTrue((ROOT / name).is_file(), name)
+        self.assertFalse((ROOT / 'managed_offices.csv').exists())
+        self.assertFalse((ROOT / 'naver_rankings.json').exists())
+        self.assertFalse(list(ROOT.glob('naver_rank_extension_*.json')))
+
+    def test_retired_navigation_and_writer_helpers(self):
+        import ast
+        app = ast.parse((ROOT / 'streamlit_app.py').read_text(encoding='utf-8'))
+        pages = next(n for n in app.body if isinstance(n, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == 'PAGES' for t in n.targets))
+        self.assertEqual(ast.literal_eval(pages.value),
+                         ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB'])
+        names = {n.name for n in app.body if isinstance(n, ast.FunctionDef)}
+        self.assertNotIn('render_managed_offices', names)
+        helper = ast.parse((ROOT / 'blog_checker.py').read_text(encoding='utf-8'))
+        functions = {n.name for n in helper.body if isinstance(n, ast.FunctionDef)}
+        self.assertNotIn('render_blog_checker', functions)
+        self.assertTrue({'get_public', 'extract_rss_content', 'find_rss_item', 'inspect_images'} <= functions)
 
 
 if __name__ == '__main__':

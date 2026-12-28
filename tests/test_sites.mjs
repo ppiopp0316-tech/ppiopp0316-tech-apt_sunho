@@ -11,7 +11,6 @@ import {
   safeUrl,
   csvText,
   brokerStats,
-  managedSummary,
   validateKic,
   KIC_COLUMNS,
 } from "../sites_app/logic.mjs";
@@ -93,32 +92,6 @@ test("Brokers exclude future registrations and aggregate recent days", () => {
   assert.equal(stats[0]["신규수"], 2);
   assert.equal(stats[0]["오늘신규"], 1);
   assert.equal(stats[0]["7일신규"], 2);
-});
-test("Managed salesperson and measured blog author are separate", () => {
-  const snap = {
-    queries: { q: { time: "2026-10-15T12:00:00Z" } },
-    offices: [
-      {
-        name: "업체",
-        keywords: ["q"],
-        matches: [
-          {
-            keyword: "q",
-            rank: 3,
-            author: "블로그작성자",
-            url: "https://blog.naver.com/example",
-          },
-        ],
-      },
-    ],
-  };
-  const [result] = managedSummary(
-    [{ 업체명: "업체", 영업담당자: "영업담당" }],
-    snap,
-  );
-  assert.equal(result["영업담당자"], "영업담당");
-  assert.equal(result.proof.matches[0].author, "블로그작성자");
-  assert.equal(result["최고순위"], 3);
 });
 test("Invalid or empty upload cannot replace KIC", () => {
   assert.throws(() => validateKic([]));

@@ -235,46 +235,6 @@ export function brokerStats(rows, days, min, today = seoulToday()) {
         b["신규수"] - a["신규수"],
     );
 }
-export function managedSummary(offices, snap) {
-  const proof = new Map(snap.offices.map((o) => [o.name, o]));
-  return offices.map((o) => {
-    const p = proof.get(o["업체명"]) || { keywords: [], matches: [] },
-      matches = p.matches
-        .filter((m) => m.rank <= 10)
-        .sort((a, b) => a.rank - b.rank),
-      measured = p.keywords.filter((q) => snap.queries[q]?.time),
-      top = new Map();
-    for (const m of matches) {
-      if (!top.has(m.keyword) && top.size < 5) top.set(m.keyword, m.rank);
-    }
-    const status = matches.length
-      ? `10위 이내 ${top.size}개 확인`
-      : !p.keywords.length
-        ? "주소 확인 필요"
-        : !measured.length
-          ? "미측정 · 조회 대기"
-          : "10위 이내 확인 키워드 없음";
-    return {
-      ...o,
-      최고순위: matches[0]?.rank ?? null,
-      "실제 노출키워드": [...top].map(([q, r]) => `${q} (${r}위)`).join(", "),
-      확인키워드수: top.size,
-      측정상태:
-        status +
-        (measured.length && measured.length < p.keywords.length
-          ? " · 일부 미측정"
-          : ""),
-      게시물: matches[0]?.url || "",
-      측정검색어수: `${measured.length}/${p.keywords.length}`,
-      측정시각:
-        measured
-          .map((q) => snap.queries[q].time)
-          .sort()
-          .at(-1) || "",
-      proof: p,
-    };
-  });
-}
 export function naverUrl(r) {
   return (
     "https://land.naver.com/search/complex.nhn?query=" +

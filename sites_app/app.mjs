@@ -13,7 +13,6 @@ import {
   filterBrokers,
   recentRows,
   brokerStats,
-  managedSummary,
   naverUrl,
   csvText,
   validateKic,
@@ -39,20 +38,12 @@ const pages = {
     sub: "향후 12개월 입주·준공 일정 · 공식 근거와 미확인 정보 구분",
     icon: "▦",
   },
-  managed: {
-    label: "애드플래닝 관리업체",
-    title: "애드플래닝 관리업체",
-    sub: "업체 정보와 네이버 블로그 검색 노출순위 · 기존 관리업체 전체 보존",
-    icon: "▤",
-  },
 };
 let page = "apartments",
   meta = {},
   data = {},
   original = {},
   current = [],
-  summary = [],
-  rankings = null,
   pageNum = 1,
   view = matchMedia("(max-width:850px)").matches ? "cards" : "table",
   loadSerial = 0;
@@ -62,7 +53,6 @@ const loaded = new Map(),
     apartments: { minimum: 300 },
     brokers: { days: 30, mincount: 3 },
     kic: { scope: "future" },
-    managed: {},
   };
 const PAGE_SIZE = 20;
 function toast(message) {
@@ -177,17 +167,8 @@ function renderFilters() {
       ? "단지명 / 주소 / 시공사"
       : page === "kic"
         ? "센터명 / 주소 / 시행·시공사"
-        : page === "managed"
-          ? "업체명 / 지역 / 영업담당자"
-          : "업체명 / 주소 / 대표자";
+        : "업체명 / 주소 / 대표자";
   fields += `<div class="field"><label for="f-keyword">키워드 검색</label><input id="f-keyword" type="search" name="keyword" value="${esc(f.keyword || "")}" placeholder="${placeholder}"></div>`;
-  if (page === "managed") {
-    fields += `<label class="check"><input type="checkbox" name="found" ${f.found ? "checked" : ""}>10위 이내 노출 확인 업체만</label>`;
-    const people = [
-      ...new Set(rows.map((r) => r["영업담당자"]).filter(Boolean)),
-    ].sort();
-    fields += select("person", "영업담당자", people, f.person);
-  }
   $("#filterbox").innerHTML =
     `<h2>검색 조건</h2><form id="filters">${fields}<div class="filter-actions"><button class="primary" type="submit">조건 적용</button><button id="reset" type="button">초기화</button></div></form><p class="hint">필터를 선택한 뒤 조건 적용을 눌러주세요.</p>`;
   $("#filters").onsubmit = (e) => {
@@ -195,7 +176,6 @@ function renderFilters() {
     const form = new FormData(e.currentTarget),
       next = Object.fromEntries(form);
     next.recent = form.has("recent");
-    next.found = form.has("found");
     filters[page] = { ...filters[page], ...next };
     pageNum = 1;
     render();
@@ -230,18 +210,7 @@ function filtered() {
   if (page === "apartments") return filterApts(data.apartments, f);
   if (page === "kic") return filterKic(data.kic, f, today);
   if (page === "brokers") return filterBrokers(data.brokers, f, today);
-  const kw = (f.keyword || "").trim().toLowerCase();
-  return summary
-    .filter(
-      (r) =>
-        (!kw ||
-          ["업체명", "지역주소", "영업담당자"].some((k) =>
-            r[k].toLowerCase().includes(kw),
-          )) &&
-        (!f.found || r["최고순위"] !== null) &&
-        (!f.person || r["영업담당자"] === f.person),
-    )
-    .sort((a, b) => (a["최고순위"] ?? 999) - (b["최고순위"] ?? 999));
+  return [];
 }
 function stats() {
   if (page === "apartments") {
@@ -300,22 +269,7 @@ function stats() {
       )
     );
   }
-  return (
-    stat("조회 관리업체", current.length) +
-    stat(
-      "10위 이내 노출 업체",
-      current.filter((r) => r["최고순위"] !== null).length,
-    ) +
-    stat(
-      "3~5개 키워드 확보",
-      current.filter((r) => r["확인키워드수"] >= 3).length,
-    ) +
-    stat(
-      "실측된 전체 검색어",
-      Object.values(rankings.queries).filter((q) => q.time).length,
-      "개",
-    )
-  );
+  return "";
 }
 function notices() {
   if (page === "apartments")
@@ -324,7 +278,7 @@ function notices() {
     return `<div class="notice warn"><span>ⓘ</span><div><b>조회 기간 ${seoulToday()} ~ ${addMonths(seoulToday(), 12)}</b><br>전국 17개 시도 조회를 지원하며, 현재 등록 ${fmt(data.kic.length)}건입니다. 전국 수집 완료를 의미하지 않습니다. 준공예정일과 입주시작일을 별도로 표시합니다.<small>일자가 없는 날짜는 월 단위 일정입니다. 일정 미확인 후보는 조회 범위를 바꾸면 볼 수 있습니다.</small></div></div>`;
   if (page === "brokers")
     return `<div class="notice warn"><span>ⓘ</span><div><b>전국 전체·실시간 자료가 아닙니다.</b> 공식 포털에서 수집한 원천 ${fmt(meta.brokerSource?.raw_rows)}행을 등록번호·상호·주소 기준으로 정리했습니다.<small>수집일 ${esc(meta.brokerSource?.retrieved_at)} · 개설등록일은 행정상 등록일입니다. 자료가 오래되어 최근 등록 결과가 0건일 수 있습니다. ${link(meta.brokerSource?.url, "공식 자료")}</small></div></div>`;
-  return `<div class="notice"><span>ⓘ</span><div><b>네이버 블로그 실측 보관자료 · 2026-10-15~16</b><br>PC 비로그인 · 관련도순 · 광고 제외 · 업체별 10위 이내 검색어 최대 5개. 블로그 작성자와 영업담당자를 별도 표시합니다.<small>현재 순위가 아니며 미측정은 10위 밖 판정이 아닙니다. 업체 상세에서 측정 검색어와 근거 게시물을 확인하세요.</small></div></div>`;
+  return "";
 }
 function charts() {
   if (page !== "apartments" || !current.length) return "";
@@ -382,29 +336,18 @@ function columns() {
       "소재지도로명주소",
       "데이터기준일자",
     ];
-  return [
-    "업체명",
-    "영업담당자",
-    "실제 노출키워드",
-    "측정상태",
-    "최고순위",
-    "지역주소",
-  ];
+  return [];
 }
 function displayCell(r, c) {
   const v = r[c];
   if (c === "단지명") return link(naverUrl(r), v, "name");
-  if (["센터명", "업체명", "중개사무소명"].includes(c))
+  if (["센터명", "중개사무소명"].includes(c))
     return `<b class="name">${esc(v)}</b>`;
   if (["원문", "출처URL"].includes(c))
     return link(v, "공식 원문", "source-link");
   if (c === "출처") return badge(v, v?.includes("LH") ? "green" : "");
   if (c === "구분") return badge(v, v === "입주 예정" ? "green" : "amber");
   if (c === "세대수") return `<span class="mono">${fmt(v)}</span>`;
-  if (c === "최고순위")
-    return v
-      ? badge(v + "위", "green")
-      : '<span class="text-muted">미확인</span>';
   return esc(v || "미확인");
 }
 function empty() {
@@ -435,14 +378,6 @@ function card(r, i) {
     name = esc(r["중개사무소명"]);
     body = `<p>${esc(r["주소"] || r["소재지도로명주소"])}</p><dl><dt>대표자</dt><dd>${esc(r["대표자명"] || "미확인")}</dd><dt>전화번호</dt><dd>${esc(r["전화번호"] || "미확인")}</dd><dt>자료 기준일</dt><dd>${esc(r["데이터기준일자"] || "미확인")}</dd></dl>`;
     bottom = "공식 개설등록 자료";
-  } else {
-    top = badge(
-      r["최고순위"] ? r["최고순위"] + "위" : "미확인",
-      r["최고순위"] ? "green" : "amber",
-    );
-    name = esc(r["업체명"]);
-    body = `<p>${esc(r["지역주소"])}</p><p>영업담당자 · ${esc(r["영업담당자"] || "미확인")}</p><p>${esc(r["실제 노출키워드"] || "확인된 노출키워드 없음")}</p><p>${esc(r["측정상태"])}</p>`;
-    bottom = link(r["게시물"], "근거 게시물");
   }
   return `<article class="card"><div class="card-top">${top}</div><h3>${name}</h3>${body}<div class="card-bottom"><span>${bottom}</span><button class="detail-btn" data-detail="${(pageNum - 1) * PAGE_SIZE + i}">상세정보</button></div></article>`;
 }
@@ -466,7 +401,7 @@ function render() {
     f = filters[page],
     rows = current.slice((pageNum - 1) * PAGE_SIZE, pageNum * PAGE_SIZE);
   $("#main").innerHTML =
-    `<div class="topline"><span class="crumb">AD PLANNING　/　데이터베이스</span><span class="pill">업무 공간</span></div><div class="page-title"><div><h1>${p.title}</h1><p class="subtitle">${p.sub}</p></div><div class="actions"><button id="import-btn">↑ 자료 임시 업로드</button><button id="csv-export">↓ CSV</button><button id="excel-export" class="primary">↓ Excel 다운로드</button></div></div>${notices()}${uploads.has(page) ? '<p class="upload-badge">브라우저 임시 업로드 자료 · 공식 출처 내용은 별도 확인 필요 <button class="clear-upload" id="clear-upload">원본으로 되돌리기</button></p>' : ""}<div class="stat-grid">${stats()}</div>${charts()}<div class="toolbar"><div class="result-title"><b>${page === "apartments" ? "입주 예정 단지" : page === "kic" ? "지식산업센터 목록" : page === "brokers" ? "중개사무소 목록" : "관리업체 목록"}</b><span class="count">${fmt(current.length)}건</span></div><div class="toolbar-end">${page === "apartments" ? `<select id="sort" aria-label="정렬"><option value="date" ${f.sort !== "units" ? "selected" : ""}>입주월순</option><option value="units" ${f.sort === "units" ? "selected" : ""}>세대수순</option></select>` : ""}<div class="segmented" aria-label="보기 방식"><button data-view="cards" aria-pressed="${view === "cards"}">▦ 카드</button><button data-view="table" aria-pressed="${view === "table"}">☷ 표</button></div></div></div>${view === "table" ? table(rows) : rows.length ? `<div class="cards">${rows.map(card).join("")}</div>${pagination()}` : empty()}${brokerRegionPanel()}<div class="dataset-status">화면 ${rows.length}건 표시 · 다운로드는 현재 검색결과 전체 ${fmt(current.length)}건 포함</div><footer class="footer"><span>전국입주 DB · 애드플래닝</span><span>공식·공공 원천자료　/　자료 생성 ${esc(meta.builtAt?.slice(0, 10))}</span></footer>`;
+    `<div class="topline"><span class="crumb">AD PLANNING　/　데이터베이스</span><span class="pill">업무 공간</span></div><div class="page-title"><div><h1>${p.title}</h1><p class="subtitle">${p.sub}</p></div><div class="actions"><button id="import-btn">↑ 자료 임시 업로드</button><button id="csv-export">↓ CSV</button><button id="excel-export" class="primary">↓ Excel 다운로드</button></div></div>${notices()}${uploads.has(page) ? '<p class="upload-badge">브라우저 임시 업로드 자료 · 공식 출처 내용은 별도 확인 필요 <button class="clear-upload" id="clear-upload">원본으로 되돌리기</button></p>' : ""}<div class="stat-grid">${stats()}</div>${charts()}<div class="toolbar"><div class="result-title"><b>${page === "apartments" ? "입주 예정 단지" : page === "kic" ? "지식산업센터 목록" : "중개사무소 목록"}</b><span class="count">${fmt(current.length)}건</span></div><div class="toolbar-end">${page === "apartments" ? `<select id="sort" aria-label="정렬"><option value="date" ${f.sort !== "units" ? "selected" : ""}>입주월순</option><option value="units" ${f.sort === "units" ? "selected" : ""}>세대수순</option></select>` : ""}<div class="segmented" aria-label="보기 방식"><button data-view="cards" aria-pressed="${view === "cards"}">▦ 카드</button><button data-view="table" aria-pressed="${view === "table"}">☷ 표</button></div></div></div>${view === "table" ? table(rows) : rows.length ? `<div class="cards">${rows.map(card).join("")}</div>${pagination()}` : empty()}${brokerRegionPanel()}<div class="dataset-status">화면 ${rows.length}건 표시 · 다운로드는 현재 검색결과 전체 ${fmt(current.length)}건 포함</div><footer class="footer"><span>전국입주 DB · 애드플래닝</span><span>공식·공공 원천자료　/　자료 생성 ${esc(meta.builtAt?.slice(0, 10))}</span></footer>`;
   document.querySelectorAll("[data-view]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -499,7 +434,6 @@ function render() {
     $("#clear-upload").onclick = () => {
       data[page] = original[page];
       uploads.delete(page);
-      if (page === "managed") summary = managedSummary(data.managed, rankings);
       pageNum = 1;
       renderFilters();
       render();
@@ -536,70 +470,14 @@ function render() {
       }),
   );
 }
-function displayDate(v) {
-  if (!v) return "미측정";
-  try {
-    return new Intl.DateTimeFormat("ko-KR", {
-      timeZone: "Asia/Seoul",
-      dateStyle: "short",
-      timeStyle: "medium",
-    }).format(new Date(v));
-  } catch {
-    return "미확인";
-  }
-}
 function showDetail(r) {
-  let title = r["단지명"] || r["센터명"] || r["중개사무소명"] || r["업체명"];
-  let fields =
-    page === "managed"
-      ? [
-          "업체명",
-          "지역주소",
-          "영업담당자",
-          "측정상태",
-          "실제 노출키워드",
-          "최고순위",
-          "측정검색어수",
-        ]
-      : page === "kic"
-        ? ["구분", ...KIC_COLUMNS]
-        : Object.keys(r).filter((k) => !k.startsWith("_"));
-  $("#detail-body").innerHTML =
-    `<h2>${esc(title)}</h2><dl>${fields.map((k) => `<dt>${esc(k)}</dt><dd>${["원문", "출처URL", "게시물"].includes(k) ? link(r[k], "원문 보기") : esc(r[k] ?? "미확인") || "미확인"}</dd>`).join("")}</dl>${page === "managed" ? rankDetail(r) : ""}`;
+  const title = r["단지명"] || r["센터명"] || r["중개사무소명"];
+  const fields = page === "kic" ? ["구분", ...KIC_COLUMNS] : Object.keys(r).filter((k) => !k.startsWith("_"));
+  $("#detail-body").innerHTML = `<h2>${esc(title)}</h2><dl>${fields.map((k) => `<dt>${esc(k)}</dt><dd>${["원문", "출처URL"].includes(k) ? link(r[k], "원문 보기") : esc(r[k] ?? "미확인") || "미확인"}</dd>`).join("")}</dl>`;
   $("#detail").showModal();
-}
-function rankDetail(r) {
-  const p = r.proof;
-  return `<div class="rank-detail"><h2>검색어별 실측 근거</h2><p class="hint">영업담당자는 위의 업체 정보에 표시합니다. 아래 작성자는 실제 검색결과의 블로그 작성자입니다.</p>${
-    p.keywords.length
-      ? `<div class="table-scroll"><table><thead><tr><th>검색어</th><th>결과</th><th>블로그 작성자</th><th>근거 게시물</th><th>측정시각 (KST)</th></tr></thead><tbody>${p.keywords
-          .map((q) => {
-            const record = rankings.queries[q] || {},
-              hits = p.matches
-                .filter((m) => m.keyword === q && m.rank <= 10)
-                .sort((a, b) => a.rank - b.rank),
-              hit = hits[0];
-            return `<tr><td>${esc(q)}</td><td>${!record.time ? "미측정 · 조회 대기" : hit ? hit.rank + "위" : "10위 이내 확인 게시물 없음"}</td><td>${esc(hit?.author || "미확인")}</td><td>${link(hit?.url, hit?.title || "게시물 보기")}</td><td>${esc(displayDate(record.time))}</td></tr>`;
-          })
-          .join("")}</tbody></table></div>`
-      : '<p class="hint">주소 확인 후 측정 검색어를 추가할 수 있습니다.</p>'
-  }</div>`;
 }
 function exportColumns() {
   if (page === "kic") return ["구분", ...KIC_COLUMNS];
-  if (page === "managed")
-    return [
-      "업체명",
-      "지역주소",
-      "영업담당자",
-      "실제 노출키워드",
-      "확인키워드수",
-      "측정상태",
-      "최고순위",
-      "게시물",
-      "측정검색어수",
-      "측정시각",
-    ];
   return [...new Set(current.flatMap((r) => Object.keys(r)))].filter(
     (k) => !k.startsWith("_"),
   );
@@ -652,12 +530,9 @@ function normalizeUpload(rows, key) {
   if (!rows.length)
     throw new Error("데이터가 0건입니다. 기존 자료를 유지합니다.");
   if (key === "kic") return validateKic(rows);
-  const required =
-    key === "apartments"
-      ? ["단지명", "입주예정월", "세대수", "시도"]
-      : key === "brokers"
-        ? ["중개사무소명", "개설등록일자"]
-        : ["업체명", "지역주소", "영업담당자"];
+  const required = key === "apartments"
+    ? ["단지명", "입주예정월", "세대수", "시도"]
+    : ["중개사무소명", "개설등록일자"];
   for (const col of required)
     if (!(col in rows[0])) throw new Error("필수 열이 없습니다: " + col);
   return rows.map((r) => {
@@ -713,7 +588,6 @@ $("#upload").onchange = async (e) => {
     const checked = normalizeUpload(rows, key);
     data[key] = checked;
     uploads.add(key);
-    if (key === "managed") summary = managedSummary(data.managed, rankings);
     pageNum = 1;
     renderFilters();
     render();
@@ -765,10 +639,6 @@ async function navigate() {
     if (!data[key]) {
       data[key] = await jsonFile(key);
       original[key] = data[key];
-    }
-    if (key === "managed" && !rankings) {
-      rankings = await jsonFile("rankings");
-      summary = managedSummary(data.managed, rankings);
     }
     if (serial !== loadSerial) return;
     renderFilters();

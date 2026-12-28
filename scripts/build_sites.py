@@ -32,6 +32,9 @@ def build(output, refresh=False):
     shutil.copytree(ROOT / 'sites_app', output, dirs_exist_ok=True)
     data_dir = output / 'data'
     data_dir.mkdir(exist_ok=True)
+    # Remove obsolete generated data even when rebuilding into an existing output.
+    for retired_name in ('managed.json.gz', 'rankings.json.gz'):
+        (data_dir / retired_name).unlink(missing_ok=True)
     now = datetime.now(ZoneInfo('Asia/Seoul')).isoformat(timespec='seconds')
     warnings, frames = [], []
     if not get_api_key():
@@ -67,28 +70,20 @@ def build(output, refresh=False):
     kic = pd.read_csv(ROOT / 'knowledge_industry_centers.csv', dtype=str, encoding='utf-8-sig').fillna('')
     if list(kic.columns) != KIC_COLUMNS:
         raise ValueError('KIC 17-column schema mismatch')
-    offices = pd.read_csv(ROOT / 'managed_offices.csv', sep='|', encoding='utf-8-sig').fillna('')
-    snap = json.loads((ROOT / 'naver_rankings.json').read_text())
-    proofs = {o['name']: o for o in snap['offices']}
-    for extra_path in sorted(ROOT.glob('naver_rank_extension_*.json')):
-        extra = json.loads(extra_path.read_text())
-        snap['queries'].update(extra.get('queries', {}))
-        proofs.update({o['name']: o for o in extra.get('offices', [])})
-    snap['offices'] = list(proofs.values())
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in
-              [ROOT / 'managed_offices.csv', ROOT / 'knowledge_industry_centers.csv', ROOT / 'broker_offices.csv.gz', ROOT / 'supplemental_verified.csv']}
+              [ROOT / 'knowledge_industry_centers.csv', ROOT / 'broker_offices.csv.gz', ROOT / 'supplemental_verified.csv']}
     meta = {'builtAt': now, 'sourceCommit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
             'warnings': warnings, 'sourceHashes': hashes, 'apartmentCount': len(apartments),
-            'brokerCount': len(brokers), 'managedCount': len(offices), 'kicCount': len(kic),
+            'brokerCount': len(brokers), 'kicCount': len(kic),
             'brokerSource': json.loads((ROOT / 'broker_source_meta.json').read_text()),
             'refreshMode': 'snapshot', 'nationwideKicComplete': False}
     for filename, value in [('apartments', records(apartments)), ('brokers', records(brokers)),
-                            ('kic', records(kic)), ('managed', records(offices)), ('rankings', snap)]:
+                            ('kic', records(kic))]:
         raw = json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()
         with gzip.GzipFile(data_dir / (filename + '.json.gz'), 'wb', mtime=0) as stream:
             stream.write(raw)
     (data_dir / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2))
-    print(json.dumps({k: meta[k] for k in ('builtAt', 'sourceCommit', 'warnings', 'apartmentCount', 'brokerCount', 'managedCount', 'kicCount')}, ensure_ascii=False))
+    print(json.dumps({k: meta[k] for k in ('builtAt', 'sourceCommit', 'warnings', 'apartmentCount', 'brokerCount', 'kicCount')}, ensure_ascii=False))
 
 
 if __name__ == '__main__':
