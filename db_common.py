@@ -191,3 +191,56 @@ def group_broker_buildings(recent, min_count=2):
                                   ascending=[False, False, False, True])
     details = work[work['건물주소'].isin(summary['건물주소'])].drop(columns='_office_identity')
     return summary[columns], details
+
+
+def group_broker_address_clusters(recent, min_count=2):
+    """Match all distinct new offices at a road/lot address, even without a room.
+
+    A lot-only address is linked to a road address only when the paired source
+    records identify an unambiguous one-to-one mapping. Never merge a whole road.
+    """
+    import pandas as pd
+    columns = ['건물주소', '시도', '신규업체수', '서로다른호수', '호수미확인업체수', '호수목록', '최근개업일']
+    if recent.empty:
+        return pd.DataFrame(columns=columns), recent.assign(건물주소='', 호수='')
+    work = recent.copy()
+    road_parts = [_broker_address_parts(v, True) for v in work['소재지도로명주소'].fillna('')]
+    lot_parts = [_broker_address_parts(v, False) for v in work['소재지지번주소'].fillna('')]
+    lot_roads, road_lots = {}, {}
+    for (road, _, _), (lot, _, _) in zip(road_parts, lot_parts):
+        if road and lot:
+            lot_roads.setdefault(lot, set()).add(road)
+            road_lots.setdefault(road, set()).add(lot)
+    crosswalk = {lot: next(iter(roads)) for lot, roads in lot_roads.items()
+                 if len(roads) == 1 and len(road_lots[next(iter(roads))]) == 1}
+    addresses, rooms = [], []
+    for (road, rb, rr), (lot, lb, lr) in zip(road_parts, lot_parts):
+        addresses.append(road or crosswalk.get(lot, lot))
+        conflict = (rr and lr and rr != lr) or (rb and lb and rb != lb)
+        room = rr or lr
+        block = rb or lb
+        rooms.append(f'{block} {room}호'.strip() if room and not conflict else '')
+    work['건물주소'], work['호수'] = addresses, rooms
+    work = work[work['건물주소'].ne('')].copy()
+    registered = work['개설등록번호'].fillna('').astype(str).str.replace(r'\\s+', '', regex=True)
+    names = work['중개사무소명'].fillna('').astype(str).str.replace(r'\\s+', '', regex=True)
+    work = work[registered.ne('') | names.ne('')].copy()
+    registered, names = registered.loc[work.index], names.loc[work.index]
+    work['_office_identity'] = registered.where(registered.ne(''), 'NAME:' + names)
+    work['시도'] = work['건물주소'].str.split().str[0].map(normalize_sido)
+    work = work.sort_values('개설등록일자_dt', ascending=False).drop_duplicates(
+        ['건물주소', '_office_identity'], keep='first')
+    if work.empty:
+        return pd.DataFrame(columns=columns), work.drop(columns='_office_identity')
+    summary = work.groupby('건물주소', as_index=False).agg(
+        시도=('시도', 'first'), 신규업체수=('_office_identity', 'nunique'),
+        서로다른호수=('호수', lambda values: values[values.ne('')].nunique()),
+        호수미확인업체수=('호수', lambda values: int(values.eq('').sum())),
+        호수목록=('호수', lambda values: ', '.join(sorted(set(values) - {''}))),
+        최근개업일=('개설등록일자_dt', 'max'),
+    )
+    summary = summary[summary['신규업체수'] >= max(2, int(min_count))].copy()
+    summary['최근개업일'] = summary['최근개업일'].dt.strftime('%Y-%m-%d')
+    summary = summary.sort_values(['신규업체수', '최근개업일', '건물주소'], ascending=[False, False, True])
+    details = work[work['건물주소'].isin(summary['건물주소'])].drop(columns='_office_identity')
+    return summary[columns], details
