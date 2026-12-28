@@ -61,7 +61,7 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(classify_kic(self.row, self.today), '입주 예정')
 
     def test_real_csv_schema_and_month_validation(self):
-        rows, errors = check(ROOT / 'knowledge_industry_centers.csv', self.today)
+        rows, errors = check(ROOT / 'knowledge_industry_centers.csv', dt.date(2026, 12, 28))
         self.assertFalse(errors, errors)
         self.assertEqual(list(rows[0]), KIC_COLUMNS)
 
@@ -114,7 +114,7 @@ class RegressionTests(unittest.TestCase):
         self.assertFalse((ROOT / 'naver_rankings.json').exists())
         self.assertFalse(list(ROOT.glob('naver_rank_extension_*.json')))
 
-    def test_retired_navigation_and_writer_helpers(self):
+    def test_retired_navigation_and_writer_removed(self):
         import ast
         app = ast.parse((ROOT / 'streamlit_app.py').read_text(encoding='utf-8'))
         pages = next(n for n in app.body if isinstance(n, ast.Assign)
@@ -123,10 +123,10 @@ class RegressionTests(unittest.TestCase):
                          ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB'])
         names = {n.name for n in app.body if isinstance(n, ast.FunctionDef)}
         self.assertNotIn('render_managed_offices', names)
-        helper = ast.parse((ROOT / 'blog_checker.py').read_text(encoding='utf-8'))
-        functions = {n.name for n in helper.body if isinstance(n, ast.FunctionDef)}
-        self.assertNotIn('render_blog_checker', functions)
-        self.assertTrue({'get_public', 'extract_rss_content', 'find_rss_item', 'inspect_images'} <= functions)
+        for path in ('writer_app.py', 'writer_submit.py', 'blog_checker.py', 'ad_review_rules.py', 'Dockerfile.writer'):
+            self.assertFalse((ROOT / path).exists(), path)
+        self.assertNotIn('adplanning-blog-check', (ROOT / 'render.yaml').read_text())
+
 
 
 if __name__ == '__main__':

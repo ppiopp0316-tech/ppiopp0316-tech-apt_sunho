@@ -17,28 +17,3 @@ services:
         value: "false"
 
 # redeploy-trigger: 2026-12-18-missing-only
-
-  - type: web
-    name: adplanning-blog-check
-    runtime: docker
-    plan: free
-    region: singapore
-    branch: main
-    dockerfilePath: ./Dockerfile.writer
-    healthCheckPath: /_stcore/health
-    autoDeployTrigger: commit
-    envVars:
-      - key: STREAMLIT_SERVER_HEADLESS
-        value: "true"
-      - key: STREAMLIT_BROWSER_GATHER_USAGE_STATS
-        value: "false"
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHAT_ID
-        sync: false
-      - key: GOOGLE_SERVICE_ACCOUNT_JSON
-        sync: false
-      - key: GOOGLE_SHEET_ID
-        sync: false
-      - key: GOOGLE_SHEET_TAB
-        value: "제출기록"

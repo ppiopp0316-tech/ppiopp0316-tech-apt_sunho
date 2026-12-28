@@ -54,14 +54,15 @@ _CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
-.st-key-broker_monthly, .st-key-broker_region {{
+.st-key-broker_monthly, .st-key-broker_region, .st-key-kic_monthly, .st-key-kic_region {{
   background:#0B0B0B; border:1px solid #303030; border-radius:14px; padding:22px;
   color:#F4F4F4;
 }}
 .st-key-apt_table {{ padding:0 0 14px; overflow:visible; }}
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
 .st-key-apt_monthly *, .st-key-apt_region *, .st-key-apt_table *,
-.st-key-broker_monthly, .st-key-broker_region, .st-key-broker_monthly *, .st-key-broker_region * {{
+.st-key-broker_monthly, .st-key-broker_region, .st-key-broker_monthly *, .st-key-broker_region *,
+.st-key-kic_monthly, .st-key-kic_region, .st-key-kic_monthly *, .st-key-kic_region * {{
   font-family:'IBM Plex Sans KR', sans-serif;
 }}
 .st-key-apt_monthly .apt-mono, .st-key-apt_region .apt-mono, .st-key-apt_table .apt-mono {{
@@ -297,6 +298,46 @@ def render_broker_charts(recent, today, days):
 # ─────────────────────────────────────────────────────────────
 # 3. 입주 예정 단지 표
 # ─────────────────────────────────────────────────────────────
+def render_kic_charts(df):
+    """Monthly confirmed schedule types and regional counts, including candidates."""
+    _css()
+    schedule_types = ["입주 예정", "준공 예정 · 입주일 미확인"]
+    scheduled = df[df["구분"].isin(schedule_types) & df["일정월"].str.fullmatch(r"\d{4}-\d{2}", na=False)]
+    counts = scheduled.groupby(["일정월", "구분"]).size().reset_index(name="센터 수")
+    if not counts.empty:
+        counts["일정월"] = counts["일정월"].str[2:].str.replace("-", ".", regex=False)
+    region = df["시도"].fillna("").map(lambda v: SIDO_SHORT.get(v, v or "미확인")).value_counts()
+    left, right = st.columns([2, 1], gap="small")
+    with left, st.container(key="kic_monthly"):
+        st.markdown('<h3 class="apt-h2">월별 입주·준공 예정 센터</h3>', unsafe_allow_html=True)
+        if counts.empty:
+            st.caption("확인된 월별 일정이 없습니다.")
+        else:
+            chart = alt.Chart(counts).mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3).encode(
+                x=alt.X("일정월:N", sort="ascending", title=None, axis=alt.Axis(labelColor="#B6B6B6", labelAngle=-45)),
+                y=alt.Y("센터 수:Q", title=None, axis=alt.Axis(labelColor="#B6B6B6", tickMinStep=1, gridColor="#262b32")),
+                color=alt.Color("구분:N", scale=alt.Scale(domain=schedule_types, range=[ACCENT, HIGHLIGHT]),
+                                legend=alt.Legend(title=None, orient="top", labelColor="#B6B6B6")),
+                tooltip=["일정월:N", "구분:N", "센터 수:Q"])
+            st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0).configure(background="#0B0B0B"), width="stretch", theme=None)
+    with right, st.container(key="kic_region"):
+        st.markdown('<h3 class="apt-h2">시·도별 조회 센터</h3>', unsafe_allow_html=True)
+        total = int(region.sum())
+        if not total:
+            st.caption("조회된 센터가 없습니다.")
+        else:
+            top = list(region.head(TOP_REGIONS).items())
+            remaining = int(region.iloc[TOP_REGIONS:].sum())
+            items = top + ([("기타", remaining)] if remaining else [])
+            maximum = max(v for _, v in items)
+            rows = "".join(
+                f'<div class="apt-region-row"><div class="apt-region-top"><b>{_esc(name)}</b>'
+                f'<span class="apt-mono">{v:,}개 · {v / total * 100:.1f}%</span></div>'
+                f'<div class="apt-track"><div class="apt-fill" style="width:{v / maximum * 100:.1f}%"></div></div></div>'
+                for name, v in items)
+            st.markdown(rows, unsafe_allow_html=True)
+
+
 def apartment_page(total, key, context):
     """Return a clamped page and reset to page 1 when the search/sort changes."""
     pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
