@@ -10,6 +10,8 @@ from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
                        filter_apartments, naver_search_url, add_months, group_broker_buildings)
 
 BASE_DIR = Path(__file__).parent
+APT_MOVEIN_START = '2024-01'
+APT_FIRST_YEAR = int(APT_MOVEIN_START[:4])
 SUPPLEMENT_PATH = BASE_DIR / 'supplemental_verified.csv'
 BROKER_LOCAL_PATH = BASE_DIR / 'broker_offices.csv.gz'
 KIC_PATH = BASE_DIR / 'knowledge_industry_centers.csv'
@@ -501,8 +503,8 @@ def guess_sigungu(a):
 def fetch_applyhome(key):
     if not key:
         return pd.DataFrame()
-    # 미래 입주 단지는 모집공고가 수년 전에 나온 경우가 있어 최근 5년 공고까지 조회한다.
-    start = f'{date.today().year - 5}-01-01'
+    # 2024년 입주 단지의 수년 전 모집공고까지 포함하고, 해가 바뀌어도 과거 자료를 잃지 않는다.
+    start = f'{APT_FIRST_YEAR - 5}-01-01'
     end = date.today().strftime('%Y-%m-%d')
     rows = []
     for page in range(1, 51):
@@ -523,7 +525,7 @@ def fetch_applyhome(key):
     out = []
     for x in rows:
         mv = normalize_movein(x.get('MVN_PREARNGE_YM'))
-        if not mv:
+        if not mv or mv < APT_MOVEIN_START:
             continue
         out.append({
             '입주예정월': mv, '시도': x.get('SUBSCRPT_AREA_CODE_NM') or '',
@@ -752,7 +754,8 @@ def refresh_apartment_sources(api_key, force=False):
 
 def render_apartment_db():
     st.title('🏢 전국 신규 아파트 입주 DB')
-    st.caption('300세대 이상 · 입주예정월 중심 · 누락단지 공식 보완DB 포함')
+    st.caption('2024년 1월부터 · 300세대 이상 · 공식 입주예정월 기준 (과거 실제 입주 여부는 별도 확인)')
+    st.caption('과거 연도는 공고 및 확보된 보완 자료 기준이며 전국 전수 수집을 보장하지 않습니다.')
     s = load_supplement()
     snapshot_path = BASE_DIR / 'apartment_snapshot.csv'
     cached = pd.read_csv(snapshot_path, encoding='utf-8-sig').fillna('') if snapshot_path.exists() else pd.DataFrame()
@@ -783,7 +786,7 @@ def render_apartment_db():
     combined['시도'] = combined['시도'].map(normalize_sido)
     df = dedup(combined)
     df['세대수'] = pd.to_numeric(df['세대수'], errors='coerce').fillna(0).astype(int)
-    df = df[(df['세대수'] >= 300) & (df['입주예정월'] >= '2025-01')].copy()
+    df = df[(df['세대수'] >= 300) & (df['입주예정월'] >= APT_MOVEIN_START)].copy()
     # 화면/검색용 실제 단지명. 원본 공고명은 '원공고단지명'으로 보존한다.
     df['원공고단지명'] = df['단지명']
     df['단지명'] = df['단지명'].map(clean_apt_name)
@@ -825,13 +828,17 @@ def render_apartment_db():
     with st.sidebar:
         st.header('🔎 아파트 검색 조건')
         sido = st.selectbox('시도', ['전체'] + sorted(df['시도'].dropna().unique().tolist()), key='apt_sido')
-        years = sorted(set(str(x)[:4] for x in df['입주예정월'].dropna()))
+        data_years = [int(str(x)[:4]) for x in df['입주예정월'].dropna() if str(x)[:4].isdigit()]
+        last_year = max([date.today().year] + data_years)
+        years = [str(y) for y in range(APT_FIRST_YEAR, last_year + 1)]
         year = st.selectbox('입주연도', ['전체'] + years, key='apt_year')
         month = st.selectbox('입주월', ['전체'] + [f'{i:02d}' for i in range(1, 13)], key='apt_month')
         minhh = st.number_input('최소 세대수', min_value=300, value=300, step=100, key='apt_minhh')
         kw = st.text_input('단지명/주소/시공사 검색', key='apt_kw')
     f = filter_apartments(df, sido, year, month, minhh, kw)
     st.subheader(f'검색 결과 · {len(f):,}개 단지')
+    if f.empty and year != '전체' and int(year) < date.today().year:
+        st.info('해당 검색 조건에서 확인된 과거 입주 자료가 없습니다. 공식 데이터 갱신 또는 검색 조건 변경 후 다시 확인해 주세요.')
     render_charts(f)
     view_mode = st.radio('보기 방식', ['📱 모바일 보기', '📋 표 보기'], horizontal=True, key='apt_view_mode')
     page_context = (sido, year, month, minhh, kw)
