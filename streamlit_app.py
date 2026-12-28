@@ -1262,19 +1262,25 @@ def load_kic_db():
     return load_kic_file(str(KIC_PATH), KIC_PATH.stat().st_mtime_ns)
 
 
+def render_kic_notes(today):
+    with st.expander('데이터 조회 및 수집 안내', expanded=False):
+        st.caption('전국 · 향후 12개월 입주예정 우선 · 공사 중 신규 사업 포함 · 공식 근거 확인 자료만 등록')
+        st.caption(f'조회 기간: {today} ~ {add_months(today, 12)} · 일자가 없는 YYYY-MM 자료는 월 단위로 판단합니다.')
+        st.caption('전국 수집 범위를 지원합니다. 현재 등록 자료만 표시하며 전국 수집 완료를 의미하지 않습니다.')
+        st.caption('준공예정일은 입주시작일이 아닙니다. 미확인 날짜는 추정하지 않습니다.')
+
+
 def render_kic_db():
     st.title('🏭 전국 지식산업센터 입주예정 DB')
-    st.caption('전국 · 향후 12개월 입주예정 우선 · 공사 중 신규 사업 포함 · 공식 근거 확인 자료만 등록')
+    today = pd.Timestamp.now(tz='Asia/Seoul').date()
     df = load_kic_db()
     if df.empty:
         st.info('공식 자료 검증을 완료한 지식산업센터가 아직 등록되지 않았습니다. knowledge_industry_centers.csv에 검증된 행을 추가하면 표시됩니다.')
         st.caption('과거 준공·입주 완료 센터를 임의로 포함하지 않습니다. 준공예정일과 실제 입주시작일은 별도로 관리합니다.')
+        render_kic_notes(today)
         return
 
     df = prepare_kic(df)
-    today = pd.Timestamp.now(tz='Asia/Seoul').date()
-    st.caption(f'조회 기간: {today} ~ {add_months(today, 12)} · 일자가 없는 YYYY-MM 자료는 월 단위로 판단합니다.')
-    st.info('전국 수집 범위를 지원합니다. 현재 등록 자료만 표시하며 전국 수집 완료를 의미하지 않습니다.')
     with st.sidebar:
         st.header('🏭 지식산업센터 검색 조건')
         region = st.selectbox('시도', ['전체'] + SIDOS, key='kic_region')
@@ -1303,7 +1309,6 @@ def render_kic_db():
     c1.metric('조회 센터', f'{len(df):,}개')
     c2.metric('입주 예정', f"{df['구분'].eq('입주 예정').sum():,}개")
     c3.metric('일정 미확인', f"{df['구분'].eq('공사 중 · 일정 미확인').sum():,}개")
-    st.caption('준공예정일은 입주시작일이 아닙니다. 미확인 날짜는 추정하지 않습니다.')
     view = df[['구분'] + KIC_COLUMNS].replace('', '미확인')
     kic_view = st.radio('보기 방식', ['📱 모바일 보기', '📋 표 보기'], horizontal=True, key='kic_view_mode')
     if kic_view == '📱 모바일 보기':
@@ -1327,6 +1332,8 @@ def render_kic_db():
                            file_name=f'지식산업센터_입주예정_{date.today()}.xlsx',
                            mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                            width="stretch")
+    render_kic_notes(today)
+
 
 
 PAGES = ['홈', '아파트 입주 DB', '신규 부동산 DB', '지식산업센터 DB']
