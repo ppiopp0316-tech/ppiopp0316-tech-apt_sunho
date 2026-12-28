@@ -88,15 +88,8 @@ def configure_page():
       background:#111722;border:1px solid #2b3039;border-radius:10px;color:#80aafa;font-size:26px;}
     .brand-title{font-size:17px;font-weight:750;letter-spacing:-.3px;line-height:1.25;}
     .brand-subtitle{font-size:12px;color:#9ba3b0!important;margin-top:6px;}
-    .st-key-main_page [role="radiogroup"] label{position:relative;padding-left:42px!important;
+    .st-key-main_page [role="radiogroup"] label{position:relative;padding-left:.65rem!important;
       margin:0;min-height:46px!important;border-left:3px solid transparent;box-sizing:border-box;}
-    .st-key-main_page [role="radiogroup"] label > div:first-child{position:absolute;opacity:0;width:1px;overflow:hidden;}
-    .st-key-main_page [role="radiogroup"] label::before{position:absolute;left:13px;top:50%;
-      transform:translateY(-50%);color:#abb8cb;font-size:20px;font-weight:500;line-height:1;}
-    .st-key-main_page [role="radiogroup"] label:nth-child(1)::before{content:'⌂';}
-    .st-key-main_page [role="radiogroup"] label:nth-child(2)::before{content:'▥';}
-    .st-key-main_page [role="radiogroup"] label:nth-child(3)::before{content:'⊞';}
-    .st-key-main_page [role="radiogroup"] label:nth-child(4)::before{content:'▧';}
     .st-key-main_page [role="radiogroup"] label:has(input:checked){background:#1b2942!important;
       border-color:#243550!important;border-left-color:#5a8df6!important;}
     .st-key-main_page [role="radiogroup"] label:has(input:focus-visible){outline:2px solid #80aafa;outline-offset:2px;}
