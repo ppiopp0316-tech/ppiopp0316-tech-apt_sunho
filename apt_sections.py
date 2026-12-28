@@ -338,16 +338,16 @@ def render_kic_charts(df):
             st.markdown(rows, unsafe_allow_html=True)
 
 
-def apartment_page(total, key, context):
+def apartment_page(total, key, context, page_size=PAGE_SIZE):
     """Return a clamped page and reset to page 1 when the search/sort changes."""
-    pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    pages = max(1, (total + page_size - 1) // page_size)
     if st.session_state.get(f"{key}_context") != context:
         st.session_state[f"{key}_context"] = context
         st.session_state[key] = 1
     page = min(max(1, st.session_state.get(key, 1)), pages)
     st.session_state[key] = page
-    start = (page - 1) * PAGE_SIZE
-    end = min(start + PAGE_SIZE, total)
+    start = (page - 1) * page_size
+    end = min(start + page_size, total)
     if total:
         st.caption(f"전체 {total:,}개 중 {start + 1:,}~{end:,}번 · {page}/{pages}페이지")
     return page, pages, start, end
