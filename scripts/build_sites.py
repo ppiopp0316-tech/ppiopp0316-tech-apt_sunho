@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from db_common import KIC_COLUMNS, normalize_sido
 from streamlit_app import (fetch_lh, fetch_applyhome, get_api_key, load_supplement,
-                           normalize_broker_df, dedup, clean_apt_name, naver_apt_url)
+                           normalize_broker_df, dedup, clean_apt_name, naver_apt_url, APT_MOVEIN_START)
 
 
 def records(frame):
@@ -55,7 +55,7 @@ def build(output, refresh=False):
     apartments['시도'] = apartments['시도'].map(normalize_sido)
     apartments = dedup(apartments)
     apartments['세대수'] = pd.to_numeric(apartments['세대수'], errors='coerce').fillna(0).astype(int)
-    apartments = apartments[apartments['입주예정월'].ge('2025-01')]
+    apartments = apartments[apartments['입주예정월'].ge(APT_MOVEIN_START)]
     previous_names = apartments.get('원공고단지명', pd.Series('', index=apartments.index)).fillna('')
     apartments['원공고단지명'] = previous_names.where(previous_names.ne(''), apartments['단지명'])
     apartments['단지명'] = apartments['단지명'].map(clean_apt_name)
