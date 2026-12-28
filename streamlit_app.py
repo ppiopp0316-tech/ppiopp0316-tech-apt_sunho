@@ -924,9 +924,25 @@ def broker_building_labels(details):
     return broker_related_building_names(details, catalogs, verified)
 
 
+def render_broker_notes(source_name, show_meta, df=None, valid_dates=0, latest_data_date=''):
+    st.divider()
+    st.caption(f'📡 데이터 연결: {source_name}')
+    meta_path = BASE_DIR / 'broker_source_meta.json'
+    if meta_path.exists() and show_meta:
+        meta = json.loads(meta_path.read_text(encoding='utf-8'))
+        st.caption(f"공식 포털 다운로드 한도에 따라 {meta['raw_rows']:,}건을 수집한 자료입니다. 전국 전체를 포함하지 않으며, 등록·폐업 변동의 실시간 자료가 아닙니다.")
+        st.caption('수집일: ' + meta['retrieved_at'] + ' · 출처: ' + meta['url'])
+    st.caption('개설등록일은 행정상 등록일이며 실제 영업 시작일과 다를 수 있습니다. 전화번호 누락은 미확인으로 표시합니다.')
+    st.caption('공식 개설등록일 기준 · 같은 주소지 또는 행정구역 내 신규 중개사무소 2곳 이상 전체 조회')
+    if df is not None and not df.empty:
+        if latest_data_date:
+            st.caption(f"지역별 원천자료 기준일: {df['데이터기준일자'].min()} ~ {latest_data_date} · 유효 등록일 {valid_dates:,}건")
+        else:
+            st.caption(f'유효한 개설등록일자 {valid_dates:,}건')
+
+
 def render_broker_db():
     st.title('🏠 신규 부동산중개사무소 DB')
-    st.caption('공식 개설등록일 기준 · 같은 주소지 또는 행정구역 내 신규 중개사무소 2곳 이상 전체 조회')
 
     with st.sidebar:
         st.header('🏠 신규 부동산 조건')
@@ -947,18 +963,11 @@ def render_broker_db():
         st.error(f'중개사무소 데이터 연결 오류: {e}')
         df, source_name = pd.DataFrame(), '연결 오류'
 
-    st.markdown(f"<div class='source-box'>📡 <b>데이터 연결:</b> {source_name}</div>", unsafe_allow_html=True)
     if df.empty:
         st.warning('아직 부동산중개업 원천데이터가 연결되지 않았습니다. Streamlit Secrets에 BROKER_DATA_URL을 등록하거나, 왼쪽에서 전국공인중개사사무소 CSV를 업로드하면 즉시 작동합니다.')
         st.info('필요 컬럼: 중개사무소명, 개설등록번호, 개설등록일자, 소재지도로명주소/지번주소. 대표자명·전화번호는 있으면 함께 표시됩니다.')
+        render_broker_notes(source_name, False)
         return
-
-    meta_path = BASE_DIR / 'broker_source_meta.json'
-    if meta_path.exists() and uploaded is None:
-        meta = json.loads(meta_path.read_text(encoding='utf-8'))
-        st.warning(f"공식 포털 다운로드 한도에 따라 {meta['raw_rows']:,}건을 수집한 자료입니다. 전국 전체를 포함하지 않으며, 등록·폐업 변동의 실시간 자료가 아닙니다.")
-        st.caption('수집일: ' + meta['retrieved_at'] + ' · 출처: ' + meta['url'])
-    st.caption('개설등록일은 행정상 등록일이며 실제 영업 시작일과 다를 수 있습니다. 전화번호 누락은 미확인으로 표시합니다.')
 
     valid_dates = df['개설등록일자_dt'].notna().sum()
     latest_data_date = ''
@@ -979,11 +988,6 @@ def render_broker_db():
         c3.metric(f'{min_count}개 이상 지역', f'{len(stats):,}곳')
     c4.metric('오늘 등록일인 업체', f"{(df['개설등록일자_dt'] == today_ts).sum():,}개")
     render_broker_charts(recent, today_ts, int(days))
-
-    if latest_data_date:
-        st.caption(f"지역별 원천자료 기준일: {df['데이터기준일자'].min()} ~ {latest_data_date} · 유효 등록일 {valid_dates:,}건")
-    else:
-        st.caption(f'유효한 개설등록일자 {valid_dates:,}건')
 
     if building_mode:
         st.subheader(f'같은 건물 · 서로 다른 호수 {min_count}곳 이상' if strict_rooms else f'같은 주소지 · 신규 업체 {min_count}곳 이상')
@@ -1043,9 +1047,11 @@ def render_broker_db():
     if recent.empty:
         st.info(f'수집 자료에서 최근 {days}일 등록 업체를 확인하지 못했습니다. 최근 등록 필터를 해제하면 기존 업체를 볼 수 있습니다.')
     if building_mode:
+        render_broker_notes(source_name, uploaded is None, df, valid_dates, latest_data_date)
         return
     if stats.empty:
         st.info(f'수집 자료에서 최근 {days}일 등록 {min_count}개 이상인 지역은 확인되지 않았습니다.')
+        render_broker_notes(source_name, uploaded is None, df, valid_dates, latest_data_date)
         return
 
     st.subheader(f'🔥 최근 {days}일 신규 {min_count}개 이상 지역')
@@ -1087,6 +1093,7 @@ BROKER_DATA_URL = "CSV 또는 JSON 원천데이터 URL"
 전국공인중개사사무소 표준 컬럼은 자동 인식합니다. 원천데이터의 `개설등록일자`를 이용하므로 별도의 전날 파일이 없어도 최근 7일/30일 신규 집계가 가능합니다.
         ''')
 
+    render_broker_notes(source_name, uploaded is None, df, valid_dates, latest_data_date)
 
 
 # ------------------------- 지식산업센터 입주예정 DB -------------------------
