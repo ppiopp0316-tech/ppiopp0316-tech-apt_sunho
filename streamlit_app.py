@@ -290,6 +290,30 @@ def configure_page():
       [data-testid="stSidebar"] [data-testid="stSidebarResizeHandle"]{display:none;}
 
     }
+
+    .home-apt-mobile{display:none;}
+    .st-key-home_primary button[kind="primary"]{background:#263b60!important;border-color:#83a9ff!important;color:#fff!important;}
+    @media(max-width:820px){
+      .home-heading{font-size:28px!important;}
+      .home-hero{padding-bottom:14px!important;}
+      .home-section{font-size:18px!important;margin-top:16px!important;}
+      .st-key-home_primary [data-testid="stHorizontalBlock"]{flex-direction:column!important;gap:8px!important;}
+      .st-key-home_primary [data-testid="stColumn"]{width:100%!important;flex:1 1 auto!important;min-width:0!important;}
+      .st-key-home_primary button{min-height:52px!important;font-size:16px!important;}
+      .stApp button,.stApp .stLinkButton a{min-height:44px;}
+      .home-apt-desktop{display:none!important;}
+      .home-apt-mobile{display:grid!important;gap:10px;}
+      .home-apt-mobile article{background:#15191f;border:1px solid #30343c;border-radius:12px;padding:14px;overflow-wrap:anywhere;}
+      .home-apt-mobile a{color:#a9c5ff!important;font-size:16px;font-weight:700;}
+      .home-apt-mobile .apt-meta{color:#c1c8d3;font-size:14px;line-height:1.7;margin-top:6px;}
+      .st-key-home_broker_rank [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:8px!important;}
+      .st-key-home_broker_rank [data-testid="stColumn"]:first-child{flex:1 1 75%!important;min-width:0!important;}
+      .st-key-home_broker_rank [data-testid="stColumn"]:last-child{flex:0 0 65px!important;min-width:0!important;}
+      .st-key-home_broker_rank button{white-space:normal!important;overflow-wrap:anywhere;}
+      .st-key-home_kic_metrics [data-testid="stHorizontalBlock"]{flex-direction:column!important;gap:8px!important;}
+      .st-key-home_kic_metrics [data-testid="stColumn"]{width:100%!important;flex:1 1 auto!important;}
+      [data-testid="stDataFrame"]{max-width:100%!important;}
+    }
     </style>''', unsafe_allow_html=True)
 
 
@@ -1330,13 +1354,16 @@ def render_home_apartment_list(df, today, until, incomplete):
         st.caption('현재 확보된 자료에 해당 단지가 없습니다.')
     else:
         rows = []
+        cards = []
         for i, (_, row) in enumerate(df.iterrows(), 1):
             url = html.escape(naver_apt_url(row), quote=True)
             name = html.escape(str(row['단지명']))
             region = html.escape(str(row['시도']) + ' ' + str(row['시군구']))
             month = html.escape(str(row['입주예정월']))
+            cards.append(f'<article><a href="{url}" target="_blank" rel="noopener noreferrer">{i}. {name}</a><div class="apt-meta">{region}<br>{int(row["세대수"]):,}세대 · {month} 입주 예정</div></article>')
             rows.append(f'<tr><td>{i}</td><td><a href="{url}" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td></tr>')
-        st.markdown('<div style="overflow-x:auto;border:1px solid #2c3038;border-radius:12px;padding:10px;background:#15191f"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
+        st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #2c3038;border-radius:12px;padding:10px;background:#15191f"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
+        st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
     st.caption(f'{today} ~ {until} · 월 단위 자료는 해당 기간과 겹치는 입주예정월을 포함합니다.' + (' · 일부 출처 연결 실패: 확보 자료 기준' if incomplete else ' · 확보 자료 기준'))
 
 
@@ -1355,7 +1382,7 @@ def render_home_broker_list(stats, available):
         st.caption('현재 확보 자료에 신규 4곳 이상 지역이 없습니다.')
     else:
         maximum = int(stats['신규수'].max())
-        with st.container(border=True):
+        with st.container(border=True, key='home_broker_rank'):
             for i, (_, row) in enumerate(stats.head(5).iterrows(), 1):
                 n = int(row['신규수'])
                 color = '#ed9450' if n >= 10 else '#648ce5'
@@ -1385,10 +1412,11 @@ def render_home_kic():
         start = pd.Timestamp(today)
         end = start + pd.DateOffset(months=3)
         upcoming = df[df['입주시작일_dt'].between(start, end)].sort_values('입주시작일_dt')
-        c1, c2, c3 = st.columns(3)
-        c1.metric('3개월 내 입주 예정', f'{len(upcoming):,}개')
-        c2.metric('분양 중', '미확인')
-        c3.metric('최근 30일 신규 등록', '미확인')
+        with st.container(key='home_kic_metrics'):
+            c1, c2, c3 = st.columns(3)
+            c1.metric('3개월 내 입주 예정', f'{len(upcoming):,}개')
+            c2.metric('분양 중', '미확인')
+            c3.metric('최근 30일 신규 등록', '미확인')
         st.caption('분양 상태 및 신규 등록일은 공식 확인 자료 확보 후 집계합니다.')
         st.markdown('**주요 입주 예정 지식산업센터**')
         if upcoming.empty:
