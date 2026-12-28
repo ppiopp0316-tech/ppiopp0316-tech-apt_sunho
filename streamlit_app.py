@@ -885,7 +885,7 @@ def broker_area_stats(df, days=183, min_count=3):
     g['최근개업일'] = g['최근개업일'].dt.strftime('%Y-%m-%d')
     g = g[g['신규수'] >= min_count].copy()
     g['등급'] = g['신규수'].map(lambda n: '🔥 급증' if n >= 10 else ('⭐ 관심' if n >= 5 else '🆕 신규'))
-    g = g.sort_values(['신규수','최근개업일','지역'], ascending=[False,False,True])
+    g = g.sort_values(['오늘신규','7일신규','신규수','최근개업일'], ascending=[False,False,False,False])
     return g, recent
 
 
@@ -937,151 +937,158 @@ def render_broker_notes(source_name, show_meta, df=None, valid_dates=0, latest_d
             st.caption(f'유효한 개설등록일자 {valid_dates:,}건')
 
 
-def render_broker_region_main(stats, recent, days, min_count, sido):
-    st.subheader(f'최근 {days}일 신규 {min_count}곳 이상 지역')
-    if stats.empty:
-        st.info('조건에 맞는 지역이 없습니다. 조회 기간 또는 최소 신규 수를 변경해 보세요.')
-        return
-    summary = stats.reset_index(drop=True).copy()
-    show = summary[['지역', '신규수', '최근개업일']].rename(columns={'신규수': '신규 업체 수', '최근개업일': '최근 등록일'})
-    show.insert(0, '순위', range(1, len(show) + 1))
-    page, pages, start, end = apartment_page(len(show), 'broker_region_page', (sido, days, min_count), page_size=10)
-    st.dataframe(show.iloc[start:end], hide_index=True, width='stretch',
-                 height=min(420, 40 + 35 * (end-start)),
-                 column_config={'순위': st.column_config.NumberColumn(width='small'),
-                                '신규 업체 수': st.column_config.NumberColumn(format='%d곳', width='small'),
-                                '최근 등록일': st.column_config.TextColumn(width='medium')})
-    apartment_pager(page, pages, 'broker_region_page')
-    st.subheader('지역별 신규 업체')
-    region = st.selectbox('상세 지역 선택', ['지역 선택', '전체 결과'] + summary['지역'].tolist(),
-                          key='broker_region_main_detail')
-    if region != '지역 선택':
-        selected_stats = summary if region == '전체 결과' else summary[summary['지역'].eq(region)]
-        detail = recent[recent['지역'].isin(selected_stats['지역'])].copy()
-        detail = detail.sort_values(['개설등록일자_dt', '중개사무소명'], ascending=[False, True])
-        cols = ['지역', '개설등록일자', '중개사무소명', '대표자명', '전화번호', '주소']
-        detail_page, detail_pages, begin, finish = apartment_page(len(detail), 'broker_region_detail_page', (sido, days, min_count, region), page_size=15)
-        st.dataframe(detail[cols].iloc[begin:finish].replace('', '미확인'), hide_index=True, width='stretch',
-                     height=min(570, 40+35*(finish-begin)))
-        apartment_pager(detail_page, detail_pages, 'broker_region_detail_page')
-        if st.button('선택 지역 Excel 준비', key='broker_prepare_detail_excel'):
-            st.session_state['broker_detail_excel_ready'] = True
-        if st.session_state.get('broker_detail_excel_ready'):
-            st.download_button('선택 지역 업체 Excel', excel_bytes(detail[cols], '중개사무소'),
-                               file_name=f'신규중개사무소_{date.today()}.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    with st.expander('지역별 통계 다운로드', expanded=False):
-        full = summary[['지역', '오늘신규', '7일신규', '신규수', '최근개업일', '등급']].rename(columns={'신규수':f'{days}일신규'})
-        if st.button('신규지역 Excel 준비', key='broker_prepare_summary_excel'):
-            st.session_state['broker_summary_excel_ready'] = True
-        if st.session_state.get('broker_summary_excel_ready'):
-            st.download_button('신규지역 요약 Excel', excel_bytes(full, '신규지역'),
-                               file_name=f'신규부동산_{days}일_{min_count}곳이상_{date.today()}.xlsx',
-                               mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-
-
-def render_broker_building_view(recent, days, min_count, strict_rooms):
-    building_stats, building_details = cached_broker_buildings(recent, int(min_count), strict_rooms)
-    st.subheader(f'같은 건물 · 서로 다른 호수 {min_count}곳 이상' if strict_rooms else f'같은 주소지 · 신규 업체 {min_count}곳 이상')
-    if strict_rooms:
-        st.caption('서로 다른 명시된 호수만 비교합니다. 호수 미확인·중복 등록은 제외합니다.')
-    else:
-        st.caption('도로명·건물번호 또는 지번이 같은 신규 업체를 모두 포함합니다. 호수 미확인 업체도 포함하며 중복 등록은 제외합니다.')
-    matched = building_stats.copy()
-    all_matches = building_details[building_details['건물주소'].isin(matched['건물주소'])].copy()
-    st.caption(f'조건에 맞는 주소지 {len(matched):,}곳 · 전체 신규 업체 {len(all_matches):,}개')
-    if matched.empty:
-        st.info('현재 수집 자료에서 조건에 맞는 건물이 없습니다. 조회 기간이나 시도를 변경해 보세요.')
-    else:
-        labels = broker_building_labels(all_matches)
-        all_matches['관련 단지·건물명'] = all_matches['건물주소'].map(labels)
-        summary_view = matched.copy()
-        summary_view.insert(0, '관련 단지·건물명', summary_view['건물주소'].map(labels))
-        st.dataframe(summary_view, hide_index=True, width='stretch', height=min(500, 80 + len(matched)*35))
-        all_matches['주소지 신규업체수'] = all_matches['건물주소'].map(matched.set_index('건물주소')['신규업체수'])
-        all_matches = all_matches.sort_values(['주소지 신규업체수', '건물주소', '호수', '개설등록일자_dt'], ascending=[False, True, True, False])
-        chosen = st.selectbox('주소지별 신규 업체 상세', ['건물 선택', '전체 결과'] + matched['건물주소'].tolist(), key='broker_building_selected_v2', format_func=lambda address: address if address in ('건물 선택', '전체 결과') else f'{labels[address]} · {address}')
-        detail = all_matches if chosen == '전체 결과' else all_matches[all_matches['건물주소'].eq(chosen)]
-        detail_cols = ['관련 단지·건물명', '주소지 신규업체수', '호수', '개설등록일자', '중개사무소명', '대표자명', '전화번호', '소재지도로명주소', '소재지지번주소']
-        if chosen != '건물 선택':
-            st.caption(f'상세 업체 {len(detail):,}개 · 해당 주소지의 모든 신규 업체')
-            st.dataframe(detail[detail_cols].replace('', '미확인'), hide_index=True, width='stretch', height=min(600, 80 + len(detail)*35))
-        if st.button('⬇️ 동일 건물 신규 업체 Excel 준비', key='broker_building_prepare'):
-            st.session_state['broker_building_excel_ready'] = True
-        if st.session_state.get('broker_building_excel_ready'):
-            st.download_button('⬇️ 동일 건물 신규 업체 Excel 다운로드', excel_bytes(all_matches[detail_cols], '동일건물 신규업체'), file_name=f'신규부동산_동일건물_{days}일_{min_count}호이상_{date.today()}.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-
-
-
-def render_broker_office_view(df, recent, days, sido):
-    st.subheader('중개사무소 목록 · 최근 등록일순')
-    keyword = st.text_input('업체명·주소 검색', key='broker_list_keyword')
-    recent_only = st.checkbox(f'최근 {days}일 등록 업체만 보기', value=True, key='broker_list_recent')
-    listing = (recent if recent_only else df).copy()
-    if keyword.strip():
-        listing = listing[listing['중개사무소명'].str.contains(keyword.strip(), regex=False) | listing['주소'].str.contains(keyword.strip(), regex=False)]
-    listing = listing.sort_values('개설등록일자_dt', ascending=False)
-    list_cols = ['개설등록일자', '중개사무소명', '대표자명', '전화번호', '소재지도로명주소', '데이터기준일자']
-    page, pages, begin, finish = apartment_page(len(listing), 'broker_office_page', (sido, days, keyword, recent_only), page_size=20)
-    table_preview = listing[list_cols].iloc[begin:finish].replace('', '미확인')
-    st.dataframe(table_preview, hide_index=True, width='stretch', height=min(735, 80 + len(table_preview)*35))
-    apartment_pager(page, pages, 'broker_office_page')
-    if st.button('⬇️ 조회 업체 CSV 준비', key='broker_prepare_csv'):
-        st.session_state['broker_csv_ready'] = True
-    if st.session_state.get('broker_csv_ready'):
-        table_all = listing[list_cols].replace('', '미확인')
-        st.download_button('⬇️ 조회 업체 CSV 다운로드', table_all.to_csv(index=False).encode('utf-8-sig'), file_name='신규부동산_공식자료.csv', mime='text/csv')
-
-
 def render_broker_db():
     st.title('🏠 신규 부동산중개사무소 DB')
+
     with st.sidebar:
-        st.header('신규 부동산 조회')
-        search_mode = st.radio('조회 방식', ['지역별 신규 등록', '같은 주소지 · 모든 업체', '같은 건물 · 다른 호수', '중개사무소 전체 목록'], key='broker_main_mode')
-        days = st.slider('최근 등록 조회 기간 (일)', 1, 365, 183, key='broker_days')
-        if search_mode == '지역별 신규 등록':
-            min_count = st.number_input('지역별 최소 신규 수', min_value=2, value=3, step=1, key='broker_region_main_min')
-        elif search_mode == '중개사무소 전체 목록':
-            min_count = 3
+        st.header('🏠 신규 부동산 조건')
+        days = st.slider('최근 등록 조회 기간', 1, 365, 183, key='broker_days', help='신규 부동산 기본 기준은 최근 6개월(183일)입니다.')
+        search_mode = st.radio('신규 업체 검색 방식', ['같은 주소지 · 모든 업체', '같은 건물 · 다른 호수', '지역별 신규 등록'], key='broker_group_mode_v2')
+        building_mode = search_mode != '지역별 신규 등록'
+        strict_rooms = search_mode == '같은 건물 · 다른 호수'
+        if building_mode:
+            min_count = st.number_input('건물 내 최소 신규 수' if not strict_rooms else '건물 내 최소 신규 호수', min_value=2, value=2, step=1, key='broker_address_min_v2')
         else:
-            min_count = st.number_input('건물 내 최소 신규 수', min_value=2, value=2, step=1, key='broker_address_min_v2')
-        with st.expander('원천 자료 업로드'):
-            uploaded = st.file_uploader('중개사무소 CSV/XLSX', type=['csv','xlsx','xls'], key='broker_upload')
+            min_count = st.number_input('지역별 최소 신규 수', min_value=2, value=2, step=1, key='broker_region_min_v2')
+        uploaded = st.file_uploader('중개사무소 CSV/XLSX 임시 업로드', type=['csv','xlsx','xls'], key='broker_upload')
 
     try:
         with st.spinner('부동산중개업 데이터 확인 중...'):
             df, source_name = load_broker_source(uploaded)
-    except Exception as exc:
-        st.error(f'중개사무소 데이터 연결 오류: {exc}')
+    except Exception as e:
+        st.error(f'중개사무소 데이터 연결 오류: {e}')
         df, source_name = pd.DataFrame(), '연결 오류'
 
     if df.empty:
-        st.warning('중개사무소 원천데이터를 확인할 수 없습니다.')
+        st.warning('아직 부동산중개업 원천데이터가 연결되지 않았습니다. Streamlit Secrets에 BROKER_DATA_URL을 등록하거나, 왼쪽에서 전국공인중개사사무소 CSV를 업로드하면 즉시 작동합니다.')
+        st.info('필요 컬럼: 중개사무소명, 개설등록번호, 개설등록일자, 소재지도로명주소/지번주소. 대표자명·전화번호는 있으면 함께 표시됩니다.')
         render_broker_notes(source_name, False)
         return
 
     valid_dates = df['개설등록일자_dt'].notna().sum()
     latest_data_date = ''
     if '데이터기준일자' in df and df['데이터기준일자'].astype(str).str.strip().ne('').any():
-        latest = pd.to_datetime(df['데이터기준일자'], errors='coerce', format='mixed').max()
-        latest_data_date = latest.strftime('%Y-%m-%d') if pd.notna(latest) else ''
-    with st.sidebar:
-        sido = st.selectbox('시도', ['전체'] + sorted(v for v in df['시도'].dropna().unique().tolist() if v), key='broker_main_sido')
-    region_df = df if sido == '전체' else df[df['시도'].eq(sido)]
-    stats, recent = broker_area_stats(region_df, int(days), int(min_count))
-    today_ts = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None).normalize()
+        latest_data_date = pd.to_datetime(df['데이터기준일자'], errors='coerce', format='mixed').max()
+        latest_data_date = latest_data_date.strftime('%Y-%m-%d') if pd.notna(latest_data_date) else ''
 
-    if search_mode == '지역별 신규 등록':
-        a, b, c = st.columns(3)
-        a.metric(f'최근 {days}일 신규', f'{len(recent):,}곳')
-        b.metric(f'{min_count}곳 이상 지역', f'{len(stats):,}곳')
-        c.metric('해당 지역 신규 업체', f"{int(stats['신규수'].sum()) if not stats.empty else 0:,}곳")
-        render_broker_region_main(stats, recent, days, min_count, sido)
-        with st.expander('월별·시도별 신규 등록 그래프', expanded=False):
-            render_broker_charts(recent, today_ts, int(days))
-    elif search_mode == '중개사무소 전체 목록':
-        render_broker_office_view(region_df, recent, days, sido)
+    stats, recent = broker_area_stats(df, int(days), int(min_count))
+    if building_mode:
+        building_stats, building_details = cached_broker_buildings(recent, int(min_count), strict_rooms)
+    today_ts = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None).normalize()
+    c1,c2,c3,c4 = st.columns(4)
+    c1.metric('수집된 중개사무소', f'{len(df):,}개')
+    c2.metric(f'최근 {days}일 신규', f'{len(recent):,}개')
+    if building_mode:
+        c3.metric(f'{min_count}곳 이상 신규 주소지', f'{len(building_stats):,}곳')
     else:
-        render_broker_building_view(recent, days, min_count, search_mode == '같은 건물 · 다른 호수')
+        c3.metric(f'{min_count}개 이상 지역', f'{len(stats):,}곳')
+    c4.metric('오늘 등록일인 업체', f"{(df['개설등록일자_dt'] == today_ts).sum():,}개")
+    render_broker_charts(recent, today_ts, int(days))
+
+    if building_mode:
+        st.subheader(f'같은 건물 · 서로 다른 호수 {min_count}곳 이상' if strict_rooms else f'같은 주소지 · 신규 업체 {min_count}곳 이상')
+        if strict_rooms:
+            st.caption('서로 다른 명시된 호수만 비교합니다. 호수 미확인·중복 등록은 제외합니다.')
+        else:
+            st.caption('도로명·건물번호 또는 지번이 같은 신규 업체를 모두 포함합니다. 호수 미확인 업체도 포함하며 중복 등록은 제외합니다.')
+        region_choices = ['전체'] + sorted(building_stats['시도'].dropna().unique().tolist())
+        building_sido = st.selectbox('건물 조회 시도', region_choices, key='broker_building_sido')
+        matched = building_stats.copy()
+        if building_sido != '전체':
+            matched = matched[matched['시도'].eq(building_sido)]
+        all_matches = building_details[building_details['건물주소'].isin(matched['건물주소'])].copy()
+        st.caption(f'조건에 맞는 주소지 {len(matched):,}곳 · 전체 신규 업체 {len(all_matches):,}개')
+        if matched.empty:
+            st.info('현재 수집 자료에서 조건에 맞는 건물이 없습니다. 조회 기간이나 시도를 변경해 보세요.')
+        else:
+            labels = broker_building_labels(all_matches)
+            all_matches['관련 단지·건물명'] = all_matches['건물주소'].map(labels)
+            summary_view = matched.copy()
+            summary_view.insert(0, '관련 단지·건물명', summary_view['건물주소'].map(labels))
+            st.dataframe(summary_view, hide_index=True, width='stretch', height=min(500, 80 + len(matched)*35))
+            all_matches['주소지 신규업체수'] = all_matches['건물주소'].map(matched.set_index('건물주소')['신규업체수'])
+            all_matches = all_matches.sort_values(['주소지 신규업체수', '건물주소', '호수', '개설등록일자_dt'], ascending=[False, True, True, False])
+            chosen = st.selectbox('주소지별 신규 업체 상세', ['전체 결과'] + matched['건물주소'].tolist(), key='broker_building_selected_v2', format_func=lambda address: address if address == '전체 결과' else f'{labels[address]} · {address}')
+            detail = all_matches if chosen == '전체 결과' else all_matches[all_matches['건물주소'].eq(chosen)]
+            st.caption(f'상세 업체 {len(detail):,}개 · 해당 주소지의 모든 신규 업체')
+            detail_cols = ['관련 단지·건물명', '주소지 신규업체수', '호수', '개설등록일자', '중개사무소명', '대표자명', '전화번호', '소재지도로명주소', '소재지지번주소']
+            st.dataframe(detail[detail_cols].replace('', '미확인'), hide_index=True, width='stretch', height=min(600, 80 + len(detail)*35))
+            if st.button('⬇️ 동일 건물 신규 업체 Excel 준비', key='broker_building_prepare'):
+                st.session_state['broker_building_excel_ready'] = True
+            if st.session_state.get('broker_building_excel_ready'):
+                st.download_button('⬇️ 동일 건물 신규 업체 Excel 다운로드', excel_bytes(all_matches[detail_cols], '동일건물 신규업체'), file_name=f'신규부동산_동일건물_{days}일_{min_count}호이상_{date.today()}.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        st.divider()
+
+    st.subheader('중개사무소 목록 · 최근 등록일순')
+    region_options = ['전체'] + sorted(df['시도'].dropna().unique().tolist())
+    selected_sido = st.selectbox('조회 시도', region_options, key='broker_list_sido')
+    keyword = st.text_input('업체명·주소 검색', key='broker_list_keyword')
+    recent_only = st.checkbox(f'최근 {days}일 등록 업체만 보기', value=False, key='broker_list_recent')
+    listing = (recent if recent_only else df).copy()
+    if selected_sido != '전체':
+        listing = listing[listing['시도'].eq(selected_sido)]
+    if keyword.strip():
+        listing = listing[listing['중개사무소명'].str.contains(keyword.strip(), regex=False) | listing['주소'].str.contains(keyword.strip(), regex=False)]
+    listing = listing.sort_values('개설등록일자_dt', ascending=False)
+    list_cols = ['개설등록일자', '중개사무소명', '대표자명', '전화번호', '소재지도로명주소', '데이터기준일자']
+    display_limit = st.selectbox('화면 표시 개수', [100, 300, 500, 1000], index=1, key='broker_display_limit')
+    st.caption(f'조회 결과 {len(listing):,}개 · 화면에는 최대 {display_limit:,}개 표시, CSV는 필요할 때만 생성합니다.')
+    table_preview = listing[list_cols].head(display_limit).replace('', '미확인')
+    st.dataframe(table_preview, hide_index=True, width='stretch', height=450)
+    if st.button('⬇️ 조회 업체 CSV 준비', key='broker_prepare_csv'):
+        st.session_state['broker_csv_ready'] = True
+    if st.session_state.get('broker_csv_ready'):
+        table_all = listing[list_cols].replace('', '미확인')
+        st.download_button('⬇️ 조회 업체 CSV 다운로드', table_all.to_csv(index=False).encode('utf-8-sig'), file_name='신규부동산_공식자료.csv', mime='text/csv')
+    if recent.empty:
+        st.info(f'수집 자료에서 최근 {days}일 등록 업체를 확인하지 못했습니다. 최근 등록 필터를 해제하면 기존 업체를 볼 수 있습니다.')
+    if building_mode:
+        render_broker_notes(source_name, uploaded is None, df, valid_dates, latest_data_date)
+        return
+    if stats.empty:
+        st.info(f'수집 자료에서 최근 {days}일 등록 {min_count}개 이상인 지역은 확인되지 않았습니다.')
+        render_broker_notes(source_name, uploaded is None, df, valid_dates, latest_data_date)
+        return
+
+    st.subheader(f'🔥 최근 {days}일 신규 {min_count}개 이상 지역')
+    show_stats = stats[['지역','오늘신규','7일신규','신규수','최근개업일','등급']].rename(columns={'신규수':f'{days}일신규'})
+    st.dataframe(show_stats, width="stretch", hide_index=True, height=min(650, 80 + len(show_stats)*35))
+
+    if st.button('⬇️ 신규지역 Excel 준비', key='broker_prepare_summary_excel'):
+        st.session_state['broker_summary_excel_ready'] = True
+    if st.session_state.get('broker_summary_excel_ready'):
+        st.download_button('⬇️ 신규지역 요약 Excel', excel_bytes(show_stats, '신규지역'), file_name=f'신규부동산_{days}일_{min_count}개이상_지역_{date.today()}.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', width="stretch")
+
+    st.divider()
+    region = st.selectbox('지역 상세보기', ['전체 결과'] + stats['지역'].tolist(), key='broker_region_v2')
+    selected_stats = stats if region == '전체 결과' else stats[stats['지역'].eq(region)]
+    detail = recent[recent['지역'].isin(selected_stats['지역'])].copy()
+    detail['지역 신규업체수'] = detail['지역'].map(selected_stats.set_index('지역')['신규수'])
+    detail = detail.sort_values(['지역 신규업체수','지역','개설등록일자_dt'], ascending=[False,True,False])
+    d1,d2,d3 = st.columns(3)
+    d1.metric(f'{days}일 신규', f"{int(selected_stats['신규수'].sum()):,}개")
+    d2.metric('최근 7일', f"{int(selected_stats['7일신규'].sum()):,}개")
+    d3.metric('오늘', f"{int(selected_stats['오늘신규'].sum()):,}개")
+
+    cols = ['지역','지역 신규업체수','개설등록일자','중개사무소명','대표자명','전화번호','소재지도로명주소','개업공인중개사종별구분']
+    st.dataframe(detail[cols], width="stretch", hide_index=True, height=min(600, 80 + len(detail)*35))
+    if st.button('⬇️ 선택 지역 Excel 준비', key='broker_prepare_detail_excel'):
+        st.session_state['broker_detail_excel_ready'] = True
+    if st.session_state.get('broker_detail_excel_ready'):
+        st.download_button('⬇️ 선택 지역 업체 Excel', excel_bytes(detail[cols], '중개사무소'), file_name=f"{re.sub(r'[^가-힣A-Za-z0-9_-]','_',region)}_신규중개사무소_{date.today()}.xlsx", mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', width="stretch")
+
+    with st.expander('⚙️ 데이터 연결 안내'):
+        st.markdown('''
+**자동연계 방법**
+Streamlit 앱의 Secrets에 아래처럼 등록하면 앱이 1시간 캐시 후 원천데이터를 다시 읽습니다.
+
+```toml
+BROKER_DATA_URL = "CSV 또는 JSON 원천데이터 URL"
+```
+
+전국공인중개사사무소 표준 컬럼은 자동 인식합니다. 원천데이터의 `개설등록일자`를 이용하므로 별도의 전날 파일이 없어도 최근 7일/30일 신규 집계가 가능합니다.
+        ''')
+
     render_broker_notes(source_name, uploaded is None, df, valid_dates, latest_data_date)
 
 
@@ -1282,7 +1289,7 @@ def open_page(page, region_mode=False):
         st.session_state['main_page'] = page
         st.session_state['mobile_page'] = page
         if region_mode:
-            st.session_state['broker_main_mode'] = '지역별 신규 등록'
+            st.session_state['broker_group_mode_v2'] = '지역별 신규 등록'
 
 
 def home_card(icon, name, description, button, page, key, region_mode=False):
