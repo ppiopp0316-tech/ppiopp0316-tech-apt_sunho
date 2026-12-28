@@ -244,3 +244,56 @@ def group_broker_address_clusters(recent, min_count=2):
     summary = summary.sort_values(['신규업체수', '최근개업일', '건물주소'], ascending=[False, False, True])
     details = work[work['건물주소'].isin(summary['건물주소'])].drop(columns='_office_identity')
     return summary[columns], details
+
+
+def broker_related_building_names(details, catalogs=(), verified=None):
+    """Resolve names by verified address, exact catalog address, or explicit source name.
+
+    Address groups remain unchanged; unknown or ambiguous matches are not guessed.
+    A name on one office's source address can identify the entire address group.
+    """
+    from collections import defaultdict
+    def keys(value):
+        # Permit the common parcel-number suffix in official apartment notices.
+        value = re.sub(r'(?<=\d)\s*번지(?=$|\s|[,()])', '', str(value or ''))
+        return {base for road in (True, False)
+                if (base := _broker_address_parts(value, road)[0])
+                and base.split()[0] in SIDOS}
+
+    def explicit_name(value):
+        for match in re.finditer(r'\(([^()]*)\)', str(value or '')):
+            parts = [p.strip() for p in match[1].split(',')]
+            if len(parts) < 2:
+                continue
+            name = parts[-1]
+            if re.search(r'아파트|지식산업센터|아이파크|IPARK|자이|래미안|푸르지오|힐스테이트|롯데캐슬|더샵|포레나|해링턴|위브|e편한세상|센트럴|테크노|비즈밸리', name, re.I):
+                return name
+        return ''
+
+    lookup = defaultdict(set)
+    for catalog in catalogs:
+        for row in catalog.fillna('').to_dict('records'):
+            name = str(row.get('단지명') or row.get('센터명') or '').strip()
+            if name in UNKNOWN:
+                continue
+            for key in keys(row.get('주소', '')):
+                lookup[key].add(name)
+
+    result = {}
+    for address, group in details.groupby('건물주소', sort=False):
+        base_keys = keys(address)
+        raw_names = set()
+        for row in group.fillna('').to_dict('records'):
+            for col in ('소재지도로명주소', '소재지지번주소'):
+                value = row.get(col, '')
+                base_keys.update(keys(value))
+                if name := explicit_name(value):
+                    raw_names.add(name)
+        overrides = {verified[key] for key in base_keys if verified and key in verified}
+        candidates = set().union(*(lookup[key] for key in base_keys))
+        # The curated mapping records the basis for each exact address or
+        # explicitly labelled related complex; source building names take
+        # precedence over catalog entries when no curated mapping exists.
+        names = overrides or raw_names or candidates
+        result[address] = next(iter(names)) if len(names) == 1 else '관련 단지 미확인'
+    return result

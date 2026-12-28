@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
-                       filter_apartments, naver_search_url, add_months, group_broker_buildings, group_broker_address_clusters)
+                       filter_apartments, naver_search_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
 
 BASE_DIR = Path(__file__).parent
 APT_MOVEIN_START = '2024-01'
@@ -1054,6 +1054,32 @@ def cached_broker_buildings(recent, min_count, strict_rooms=False):
     return (group_broker_buildings if strict_rooms else group_broker_address_clusters)(recent, min_count)
 
 
+def broker_building_labels(details):
+    # Link stored apartment and knowledge-industry-center records without
+    # making new external requests when opening the brokerage menu.
+    catalogs = []
+    for path in (BASE_DIR / 'apartment_snapshot.csv', SUPPLEMENT_PATH, KIC_PATH):
+        if path.exists():
+            catalog = pd.read_csv(path, encoding='utf-8-sig', dtype=str).fillna('')
+            if '단지명' in catalog:
+                catalog['단지명'] = catalog['단지명'].map(clean_apt_name)
+            catalogs.append(catalog)
+    state = apartment_source_cache()
+    with state['lock']:
+        for entry in state['sources'].values():
+            if 'data' in entry:
+                catalog = entry['data'].copy()
+                if '단지명' in catalog:
+                    catalog['단지명'] = catalog['단지명'].map(clean_apt_name)
+                catalogs.append(catalog)
+    verified_path = BASE_DIR / 'broker_building_names.csv'
+    verified = {}
+    if verified_path.exists():
+        names = pd.read_csv(verified_path, encoding='utf-8-sig', dtype=str).fillna('')
+        verified = dict(zip(names['건물주소'], names['관련 단지·건물명']))
+    return broker_related_building_names(details, catalogs, verified)
+
+
 def render_broker_db():
     st.title('🏠 신규 부동산중개사무소 DB')
     st.caption('공식 개설등록일 기준 · 같은 주소지 또는 행정구역 내 신규 중개사무소 2곳 이상 전체 조회')
@@ -1130,13 +1156,17 @@ def render_broker_db():
         if matched.empty:
             st.info('현재 수집 자료에서 조건에 맞는 건물이 없습니다. 조회 기간이나 시도를 변경해 보세요.')
         else:
-            st.dataframe(matched, hide_index=True, width='stretch', height=min(500, 80 + len(matched)*35))
+            labels = broker_building_labels(all_matches)
+            all_matches['관련 단지·건물명'] = all_matches['건물주소'].map(labels)
+            summary_view = matched.copy()
+            summary_view.insert(0, '관련 단지·건물명', summary_view['건물주소'].map(labels))
+            st.dataframe(summary_view, hide_index=True, width='stretch', height=min(500, 80 + len(matched)*35))
             all_matches['주소지 신규업체수'] = all_matches['건물주소'].map(matched.set_index('건물주소')['신규업체수'])
             all_matches = all_matches.sort_values(['주소지 신규업체수', '건물주소', '호수', '개설등록일자_dt'], ascending=[False, True, True, False])
-            chosen = st.selectbox('주소지별 신규 업체 상세', ['전체 결과'] + matched['건물주소'].tolist(), key='broker_building_selected_v2')
+            chosen = st.selectbox('주소지별 신규 업체 상세', ['전체 결과'] + matched['건물주소'].tolist(), key='broker_building_selected_v2', format_func=lambda address: address if address == '전체 결과' else f'{labels[address]} · {address}')
             detail = all_matches if chosen == '전체 결과' else all_matches[all_matches['건물주소'].eq(chosen)]
             st.caption(f'상세 업체 {len(detail):,}개 · 해당 주소지의 모든 신규 업체')
-            detail_cols = ['건물주소', '주소지 신규업체수', '호수', '개설등록일자', '중개사무소명', '대표자명', '전화번호', '개설등록번호', '소재지도로명주소', '소재지지번주소']
+            detail_cols = ['관련 단지·건물명', '주소지 신규업체수', '호수', '개설등록일자', '중개사무소명', '대표자명', '전화번호', '소재지도로명주소', '소재지지번주소']
             st.dataframe(detail[detail_cols].replace('', '미확인'), hide_index=True, width='stretch', height=min(600, 80 + len(detail)*35))
             if st.button('⬇️ 동일 건물 신규 업체 Excel 준비', key='broker_building_prepare'):
                 st.session_state['broker_building_excel_ready'] = True
@@ -1155,7 +1185,7 @@ def render_broker_db():
     if keyword.strip():
         listing = listing[listing['중개사무소명'].str.contains(keyword.strip(), regex=False) | listing['주소'].str.contains(keyword.strip(), regex=False)]
     listing = listing.sort_values('개설등록일자_dt', ascending=False)
-    list_cols = ['개설등록일자', '중개사무소명', '대표자명', '전화번호', '소재지도로명주소', '개설등록번호', '데이터기준일자']
+    list_cols = ['개설등록일자', '중개사무소명', '대표자명', '전화번호', '소재지도로명주소', '데이터기준일자']
     display_limit = st.selectbox('화면 표시 개수', [100, 300, 500, 1000], index=1, key='broker_display_limit')
     st.caption(f'조회 결과 {len(listing):,}개 · 화면에는 최대 {display_limit:,}개 표시, CSV는 필요할 때만 생성합니다.')
     table_preview = listing[list_cols].head(display_limit).replace('', '미확인')
@@ -1193,7 +1223,7 @@ def render_broker_db():
     d2.metric('최근 7일', f"{int(selected_stats['7일신규'].sum()):,}개")
     d3.metric('오늘', f"{int(selected_stats['오늘신규'].sum()):,}개")
 
-    cols = ['지역','지역 신규업체수','개설등록일자','중개사무소명','대표자명','전화번호','개설등록번호','소재지도로명주소','개업공인중개사종별구분']
+    cols = ['지역','지역 신규업체수','개설등록일자','중개사무소명','대표자명','전화번호','소재지도로명주소','개업공인중개사종별구분']
     st.dataframe(detail[cols], width="stretch", hide_index=True, height=min(600, 80 + len(detail)*35))
     if st.button('⬇️ 선택 지역 Excel 준비', key='broker_prepare_detail_excel'):
         st.session_state['broker_detail_excel_ready'] = True
