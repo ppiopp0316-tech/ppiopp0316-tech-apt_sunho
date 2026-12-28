@@ -25,10 +25,10 @@ def configure_page():
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
 
     :root{
-      --bg:#050505;
-      --sidebar:#070707;
-      --panel:#0B0B0B;
-      --panel2:#101010;
+      --bg:#0d0f12;
+      --sidebar:#131519;
+      --panel:#15181d;
+      --panel2:#191d23;
       --line:#2B2B2B;
       --line2:#424242;
       --text:#FFFFFF;
@@ -37,20 +37,21 @@ def configure_page():
     }
 
     html,body,[class*="css"]{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
-    .stApp{background:#050505;color:#fff;}
-    .block-container{padding-top:3.4rem;padding-bottom:3rem;max-width:1450px;}
+    .stApp{background:#0d0f12;color:#fff;}
+    .block-container{padding:4.4rem 5rem 3rem;max-width:1220px;}
+    @media(max-width:1150px){.block-container{padding-left:2rem;padding-right:2rem;}}
     .stApp h1,.stApp h2,.stApp h3{color:#fff!important;letter-spacing:-.9px!important;}
     .stApp p,.stApp label,.stApp li{color:#d6d6d6;}
     .stApp [data-testid="stCaptionContainer"]{color:#858585!important;}
 
     /* Sidebar */
     [data-testid="stSidebar"]{
-      background:#070707;
-      border-right:1px solid #1D1D1D;
+      background:#131519;
+      border-right:1px solid #2c3038;
       box-shadow:none;
       /* The native width and collapsed state must remain under Streamlit control. */
     }
-    [data-testid="stSidebar"] > div:first-child{padding-top:1.3rem;}
+    [data-testid="stSidebar"] > div:first-child{padding-top:2.8rem;}
     [data-testid="stSidebar"] *{color:#f7f7f7!important;}
     [data-testid="stSidebar"] h2{
       font-size:22px!important;
@@ -75,207 +76,62 @@ def configure_page():
       font-weight:600;
       font-size:15px;
     }
-    [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#111;}
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#1b2028;}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){
-      background:#2A2A2A;
-      border-color:#353535;
+      background:#1b2942;
+      border-color:#344562;
     }
 
-    /* Header / hero */
-    .top-shell{
-      border-bottom:1px solid #252525;
-      padding:5px 0 22px;
-      margin-bottom:24px;
-    }
-    .top-row{
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      gap:24px;
-    }
-    .hero-left{max-width:780px;}
-    .hero-kicker{
-      font-size:11px;
-      letter-spacing:.22em;
-      color:#777;
-      font-weight:600;
-      margin-bottom:8px;
-    }
-    .hero-title{
-      font-size:42px;
-      font-weight:800;
-      line-height:1.05;
-      letter-spacing:-2px;
-      color:#fff;
-      margin:0 0 9px;
-    }
-    .hero-subtitle{
-      font-size:21px;
-      line-height:1.25;
-      font-weight:600;
-      letter-spacing:-.7px;
-      color:#f2f2f2;
-      margin-bottom:7px;
-    }
-    .hero-desc{
-      font-size:14px;
-      line-height:1.7;
-      color:#9d9d9d;
-    }
-    .top-status{
-      display:flex;
-      align-items:center;
-      gap:10px;
-      padding-top:4px;
-      white-space:nowrap;
-      color:#d6d6d6;
-      font-size:13px;
-    }
-    .status-dot{
-      width:8px;height:8px;border-radius:50%;
-      background:#43d17b;
-      box-shadow:0 0 0 4px rgba(67,209,123,.08);
-      display:inline-block;
-    }
-
-    /* Metrics */
-    .metric-grid{
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:14px;
-      margin:0 0 28px;
-    }
-    .metric-card{
-      background:linear-gradient(180deg,#101010 0%,#0A0A0A 100%);
-      border:1px solid #343434;
-      border-radius:14px;
-      padding:22px 22px 19px;
-      min-height:148px;
-      position:relative;
-      overflow:hidden;
-    }
-    .metric-card:after{
-      content:'';
-      position:absolute;
-      right:-48px;bottom:-55px;
-      width:130px;height:130px;
-      border:1px solid rgba(255,255,255,.17);
-      border-radius:50%;
-    }
-    .metric-head{
-      display:flex;
-      align-items:center;
-      gap:11px;
-      color:#eeeeee;
-      font-size:14px;
-      font-weight:700;
-      margin-bottom:14px;
-    }
-    .metric-icon{
-      width:34px;height:34px;
-      display:flex;align-items:center;justify-content:center;
-      border:1px solid #555;
-      border-radius:8px;
-      font-size:11px;
-      color:#f2f2f2;
-      font-weight:700;
-      letter-spacing:.04em;
-    }
-    .metric-number{
-      font-size:31px;
-      line-height:1;
-      font-weight:800;
-      letter-spacing:-1.4px;
-      color:white;
-      margin-bottom:10px;
-    }
-    .metric-note{font-size:12px;color:#a3a3a3;}
-
-    /* Section headers */
-    .section-title-row{
-      display:flex;
-      align-items:center;
-      gap:14px;
-      margin:4px 0 14px;
-    }
-    .section-title{
-      font-size:22px;
-      font-weight:800;
-      letter-spacing:-.9px;
-      color:#fff;
-      white-space:nowrap;
-    }
-    .section-line{height:1px;background:#2C2C2C;flex:1;}
-
-    /* Quick menu */
-    .quick-grid{
-      display:grid;
-      grid-template-columns:repeat(4,minmax(0,1fr));
-      gap:14px;
-      margin-bottom:28px;
-    }
-    .quick-card{
-      display:flex;
-      align-items:center;
-      gap:16px;
-      min-height:104px;
-      padding:18px 20px;
-      border:1px solid #343434;
-      border-radius:12px;
-      background:#0B0B0B;
-    }
-    .quick-icon{
-      width:42px;height:42px;
-      border:1px solid #4A4A4A;
-      border-radius:10px;
-      display:flex;align-items:center;justify-content:center;
-      color:#f5f5f5;
-      font-size:12px;
-      font-weight:700;
-      flex:none;
-    }
-    .quick-title{font-size:15px;font-weight:800;color:#fff;margin-bottom:4px;}
-    .quick-desc{font-size:12px;color:#8f8f8f;line-height:1.45;}
-
-    /* Recent table */
-    .recent-wrap{
-      border:1px solid #303030;
-      border-radius:12px;
-      overflow:hidden;
-      background:#080808;
-      margin-bottom:20px;
-    }
-    .recent-head,.recent-row{
-      display:grid;
-      grid-template-columns:110px 1.25fr 1.6fr 130px 170px;
-      align-items:center;
-      gap:10px;
-      padding:14px 18px;
-    }
-    .recent-head{
-      background:#121212;
-      color:#d8d8d8;
-      font-size:12px;
-      font-weight:700;
-      border-bottom:1px solid #2B2B2B;
-    }
-    .recent-row{
-      color:#f1f1f1;
-      font-size:13px;
-      border-bottom:1px solid #222;
-    }
-    .recent-row:last-child{border-bottom:0;}
-    .tag{
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      border:1px solid #444;
-      border-radius:6px;
-      padding:4px 8px;
-      font-size:11px;
-      font-weight:700;
-      color:#f2f2f2;
-      width:max-content;
+    /* Reference-inspired dashboard: restrained charcoal and blue. */
+    .sidebar-brand{display:flex;align-items:center;gap:12px;margin:8px 0 24px;}
+    .brand-icon{width:44px;height:44px;display:grid;place-items:center;flex:none;
+      background:#111722;border:1px solid #2b3039;border-radius:10px;color:#80aafa;font-size:26px;}
+    .brand-title{font-size:17px;font-weight:750;letter-spacing:-.3px;line-height:1.25;}
+    .brand-subtitle{font-size:12px;color:#9ba3b0!important;margin-top:6px;}
+    .st-key-main_page [role="radiogroup"] label{position:relative;padding-left:42px!important;
+      margin:0;min-height:46px!important;border-left:3px solid transparent;box-sizing:border-box;}
+    .st-key-main_page [role="radiogroup"] label > div:first-child{position:absolute;opacity:0;width:1px;overflow:hidden;}
+    .st-key-main_page [role="radiogroup"] label::before{position:absolute;left:13px;top:50%;
+      transform:translateY(-50%);color:#abb8cb;font-size:20px;font-weight:500;line-height:1;}
+    .st-key-main_page [role="radiogroup"] label:nth-child(1)::before{content:'⌂';}
+    .st-key-main_page [role="radiogroup"] label:nth-child(2)::before{content:'▥';}
+    .st-key-main_page [role="radiogroup"] label:nth-child(3)::before{content:'⊞';}
+    .st-key-main_page [role="radiogroup"] label:nth-child(4)::before{content:'▧';}
+    .st-key-main_page [role="radiogroup"] label:has(input:checked){background:#1b2942!important;
+      border-color:#243550!important;border-left-color:#5a8df6!important;}
+    .st-key-main_page [role="radiogroup"] label:has(input:focus-visible){outline:2px solid #80aafa;outline-offset:2px;}
+    .home-hero{padding:2px 0 32px;border-bottom:1px solid #282c32;margin-bottom:0;}
+    .home-kicker{font-size:14px;font-weight:650;color:#8aaff5;margin-bottom:10px;}
+    .home-heading{font-size:40px;font-weight:800;letter-spacing:-1.75px;color:#f5f7fa;line-height:1.18;margin:0 0 10px;}
+    .home-desc{font-size:16px;color:#adb4c0;line-height:1.65;}
+    .home-card{height:168px;border:1px solid #2c3038;border-radius:12px;
+      padding:22px;background:#15181d;box-sizing:border-box;}
+    .home-card-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:11px;
+      background:#1b2943;color:#91b6ff;font-size:24px;line-height:1;margin-bottom:13px;}
+    .home-card-title{font-size:19px;font-weight:750;letter-spacing:-.55px;color:#f5f7fa;margin-bottom:5px;}
+    .home-card-desc{font-size:14px;line-height:1.55;color:#a9b1bd;word-break:keep-all;}
+    .home-section{margin:25px 0 1px;font-size:20px;font-weight:750;color:#f5f7fa;letter-spacing:-.5px;}
+    .st-key-home_primary [data-testid="stVerticalBlock"],
+    .st-key-home_quick [data-testid="stVerticalBlock"]{gap:0!important;}
+    .st-key-home_primary [data-testid="stHorizontalBlock"],
+    .st-key-home_quick [data-testid="stHorizontalBlock"]{gap:16px!important;}
+    .st-key-home_primary button,.st-key-home_quick button{
+      width:100%;border:1px solid #30343c!important;background:#15181d!important;
+      border-radius:8px!important;min-height:44px!important;font-size:14px!important;font-weight:500!important;
+      color:#e1e6ee!important;}
+    .st-key-home_primary button:hover,.st-key-home_quick button:hover{
+      background:#1b2942!important;border-color:#658fe4!important;color:#fff!important;}
+    .st-key-home_primary button:focus-visible,.st-key-home_quick button:focus-visible{
+      outline:2px solid #83a9ff!important;outline-offset:2px;}
+    @media(max-width:700px){
+      .home-heading{font-size:32px;}
+      .home-desc{font-size:14px;}
+      .home-hero{padding-bottom:20px;}
+      .home-card{height:auto;min-height:146px;padding:19px;}
+      .st-key-home_primary [data-testid="stHorizontalBlock"],
+      .st-key-home_quick [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important;gap:12px!important;}
+      .st-key-home_primary [data-testid="stColumn"],
+      .st-key-home_quick [data-testid="stColumn"]{width:100%!important;flex:1 1 100%!important;min-width:0!important;}
     }
 
     /* Native widgets */
@@ -312,7 +168,7 @@ def configure_page():
     .stApp textarea{
       border-radius:8px!important;
       border:1px solid #303030!important;
-      background:#0B0B0B!important;
+      background:#15181d!important;
       color:#FFFFFF!important;
       -webkit-text-fill-color:#FFFFFF!important;
       box-shadow:none!important;
@@ -336,7 +192,7 @@ def configure_page():
     /* Preserve the native expand control (inside stToolbar) on touch screens
        and when desktop users collapse the sidebar. Only hide the right-side actions. */
     header[data-testid="stHeader"]{
-      background:#050505!important;
+      background:#0d0f12!important;
       height:3rem!important;
       min-height:3rem!important;
     }
@@ -369,29 +225,29 @@ def configure_page():
 
     [data-testid="stAppViewContainer"],
     [data-testid="stMain"]{
-      background:#050505!important;
+      background:#0d0f12!important;
     }
 
     .stApp .stDownloadButton button,.stApp .stButton button,.stApp .stLinkButton a{
       border-radius:8px;
       border:1px solid #343434;
-      background:#0B0B0B;
+      background:#15181d;
       color:#F4F4F4!important;
       font-weight:700;
       min-height:40px;
       box-shadow:none;
     }
     .stApp .stDownloadButton button:hover,.stApp .stButton button:hover,.stApp .stLinkButton a:hover{
-      background:#141414;border-color:#555;color:#fff!important;
+      background:#1b2942;border-color:#658fe4;color:#fff!important;
     }
     .stApp button[kind="primary"]{
-      background:#fff!important;color:#050505!important;border-color:#fff!important;
+      background:#4375cf!important;color:#fff!important;border-color:#4375cf!important;
     }
     .stApp [data-testid="stDataFrame"]{
-      border:1px solid #292929;border-radius:9px;overflow:hidden;background:#090909;
+      border:1px solid #292929;border-radius:9px;overflow:hidden;background:#15181d;
     }
     .stApp [data-testid="stExpander"]{
-      background:#090909;border:1px solid #252525;border-radius:9px;
+      background:#15181d;border:1px solid #252525;border-radius:9px;
     }
     .stApp [data-testid="stAlert"]{
       border-radius:8px;border:1px solid #2C2C2C;background:#0A0A0A!important;
@@ -413,17 +269,13 @@ def configure_page():
       color:#111!important;
     }
 
-    .apt-card,.broker-card{background:#090909;border:1px solid #252525;border-radius:9px;padding:17px 18px;margin-bottom:10px;}
+    .apt-card,.broker-card{background:#15181d;border:1px solid #252525;border-radius:9px;padding:17px 18px;margin-bottom:10px;}
     .movein{font-size:.9rem;font-weight:700;color:#dadada;}
     .apt-name,.broker-name{font-size:1.06rem;font-weight:800;margin:6px 0 9px;}
     .apt-name a,.broker-name a{color:#fff!important;text-decoration:none;border-bottom:1px solid #4b4b4b;}
     .meta{font-size:.91rem;line-height:1.68;color:#999;}
-    .source-box{padding:.85rem 1rem;border-radius:9px;border:1px solid #262626;background:#090909;margin:.3rem 0 1rem;}
+    .source-box{padding:.85rem 1rem;border-radius:9px;border:1px solid #262626;background:#15181d;margin:.3rem 0 1rem;}
 
-    @media(max-width:1000px){
-      .metric-grid,.quick-grid{grid-template-columns:1fr 1fr;}
-      .recent-head,.recent-row{grid-template-columns:90px 1fr 1.2fr 110px 140px;}
-    }
     @media(max-width:820px){
       .block-container{padding:3.5rem 1rem 2rem!important;}
       .st-key-mobile_nav{
@@ -441,14 +293,6 @@ def configure_page():
       [data-testid="stSidebar"][data-collapsed="false"]{max-width:92vw;}
       [data-testid="stSidebar"] [data-testid="stSidebarResizeHandle"]{display:none;}
 
-      .hero-title{font-size:31px;}
-      .hero-subtitle{font-size:18px;}
-      .top-row{display:block;}
-      .top-status{margin-top:12px;}
-      .metric-grid,.quick-grid{grid-template-columns:1fr;}
-      .recent-head{display:none;}
-      .recent-row{display:block;padding:14px 16px;}
-      .recent-row > div{margin-bottom:6px;}
     }
     </style>''', unsafe_allow_html=True)
 
@@ -1346,6 +1190,53 @@ def sync_navigation(source, target):
         st.session_state[target] = value
 
 
+def open_page(page, region_mode=False):
+    """Update both navigation controls before the next Streamlit render."""
+    if page in PAGES:
+        st.session_state['main_page'] = page
+        st.session_state['mobile_page'] = page
+        if region_mode:
+            st.session_state['broker_group_mode_v2'] = '지역별 신규 등록'
+
+
+def home_card(icon, name, description, button, page, key, region_mode=False):
+    st.markdown(f'''<div class="home-card">
+      <div class="home-card-icon" aria-hidden="true">{html.escape(icon)}</div>
+      <div class="home-card-title">{html.escape(name)}</div>
+      <div class="home-card-desc">{html.escape(description)}</div>
+    </div>''', unsafe_allow_html=True)
+    st.button(button, key=key, width='stretch', on_click=open_page,
+              args=(page, region_mode))
+
+
+def render_home():
+    st.markdown('''<div class="home-hero">
+        <div class="home-kicker">부동산 데이터 플랫폼</div>
+        <h1 class="home-heading">전국입주 DB</h1>
+        <div class="home-desc">아파트 입주 일정, 신규 부동산, 지식산업센터 정보를 한눈에 확인하세요.</div>
+    </div>''', unsafe_allow_html=True)
+    with st.container(key='home_primary'):
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            home_card('▥', '아파트 입주 DB', '입주 예정 단지와 일정을 조회합니다.',
+                      '아파트 입주 DB 열기 →', '아파트 입주 DB', 'home_apt')
+        with c2:
+            home_card('⊞', '신규 부동산 DB', '신규 부동산 데이터를 조회합니다.',
+                      '신규 부동산 DB 열기 →', '신규 부동산 DB', 'home_broker')
+        with c3:
+            home_card('▧', '지식산업센터 DB', '지식산업센터 정보를 조회합니다.',
+                      '지식산업센터 DB 열기 →', '지식산업센터 DB', 'home_kic')
+    st.markdown('<div class="home-section">빠른 메뉴</div>', unsafe_allow_html=True)
+    with st.container(key='home_quick'):
+        left, right = st.columns(2)
+        with left:
+            home_card('⌕', '입주 단지 검색', '아파트 입주 예정 단지를 찾습니다.',
+                      '입주 단지 검색 →', '아파트 입주 DB', 'home_search')
+        with right:
+            home_card('◎', '지역별 조회', '지역별 신규 부동산 데이터를 조회합니다.',
+                      '지역별 조회 →', '신규 부동산 DB', 'home_region', True)
+
+
 def main():
     configure_page()
     if st.session_state.get('main_page') not in PAGES:
@@ -1354,16 +1245,17 @@ def main():
         st.session_state['mobile_page'] = st.session_state['main_page']
 
     with st.sidebar:
-        st.header('APT-SUNHO')
-        st.caption('REAL ESTATE DATA PLATFORM')
-        st.divider()
+        st.markdown('''<div class="sidebar-brand">
+          <div class="brand-icon" aria-hidden="true">▥</div>
+          <div><div class="brand-title">APT-SUNHO</div>
+            <div class="brand-subtitle">부동산 데이터 플랫폼</div></div>
+        </div>''', unsafe_allow_html=True)
         page = st.radio(
             '메뉴', PAGES, index=None, key='main_page', label_visibility='collapsed',
             on_change=sync_navigation, args=('main_page', 'mobile_page')
         )
-        st.divider()
-        st.caption('DATA UPDATE')
-        st.caption('SYSTEM SETTINGS')
+        if page != '홈':
+            st.divider()
 
     # Visible on small screens, independently of whether the sidebar is open.
     with st.container(key='mobile_nav'):
@@ -1374,54 +1266,7 @@ def main():
         st.caption('검색 조건은 왼쪽 상단 메뉴 버튼에서 설정하세요.')
 
     if page == '홈':
-        st.markdown('''
-        <div class="top-shell">
-          <div class="top-row">
-            <div class="hero-left">
-              <div class="hero-kicker">REAL ESTATE DATA PLATFORM</div>
-              <div class="hero-title">전국입주 DB</div>
-              <div class="hero-subtitle">전국 입주·부동산 통합 데이터 플랫폼</div>
-              <div class="hero-desc">아파트 입주 일정, 신규 부동산, 지식산업센터 정보를 한눈에 확인하세요.</div>
-            </div>
-            <div class="top-status"><span class="status-dot"></span> 정상 운영중</div>
-          </div>
-        </div>
-
-        <div class="metric-grid">
-          <div class="metric-card">
-            <div class="metric-head"><span class="metric-icon">APT</span>아파트 입주 DB</div>
-            <div class="metric-number">READY</div>
-            <div class="metric-note">입주 예정 데이터 조회 가능</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-head"><span class="metric-icon">NEW</span>신규 부동산 DB</div>
-            <div class="metric-number">READY</div>
-            <div class="metric-note">신규 부동산 데이터 조회 가능</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-head"><span class="metric-icon">KIC</span>지식산업센터 DB</div>
-            <div class="metric-number">READY</div>
-            <div class="metric-note">검증 데이터 조회 가능</div>
-          </div>
-        </div>
-
-        <div class="section-title-row"><div class="section-title">빠른 메뉴</div><div class="section-line"></div></div>
-        <div class="quick-grid">
-          <div class="quick-card"><div class="quick-icon">01</div><div><div class="quick-title">입주 단지 검색</div><div class="quick-desc">아파트 입주 예정 단지 조회</div></div></div>
-          <div class="quick-card"><div class="quick-icon">02</div><div><div class="quick-title">지역별 조회</div><div class="quick-desc">지역별 입주·부동산 데이터 확인</div></div></div>
-          <div class="quick-card"><div class="quick-icon">03</div><div><div class="quick-title">월별 입주 현황</div><div class="quick-desc">월별 입주 예정 단지 현황</div></div></div>
-          <div class="quick-card"><div class="quick-icon">04</div><div><div class="quick-title">데이터 분석</div><div class="quick-desc">입주·부동산 데이터 통계 확인</div></div></div>
-        </div>
-
-        <div class="section-title-row"><div class="section-title">최근 데이터 업데이트</div><div class="section-line"></div></div>
-        <div class="recent-wrap">
-          <div class="recent-head"><div>구분</div><div>지역</div><div>데이터</div><div>상태</div><div>업데이트</div></div>
-          <div class="recent-row"><div><span class="tag">APT</span></div><div>전국</div><div>아파트 입주 DB</div><div>사용 가능</div><div>자동 갱신</div></div>
-          <div class="recent-row"><div><span class="tag">NEW</span></div><div>전국</div><div>신규 부동산 DB</div><div>사용 가능</div><div>자동 갱신</div></div>
-          <div class="recent-row"><div><span class="tag">KIC</span></div><div>전국</div><div>지식산업센터 DB</div><div>사용 가능</div><div>검증 데이터</div></div>
-        </div>
-        ''', unsafe_allow_html=True)
-        st.caption('메뉴에서 원하는 데이터베이스를 선택하세요.')
+        render_home()
 
     elif page == '아파트 입주 DB':
         render_apartment_db()
