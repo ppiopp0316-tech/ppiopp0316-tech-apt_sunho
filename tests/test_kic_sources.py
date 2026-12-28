@@ -25,6 +25,23 @@ class RegistryTests(unittest.TestCase):
         frame.loc[frame['영업우선순위'].eq(9), '구분'] = '기간 외·완료'
         self.assertEqual(sum(frame['구분'].ne('기간 외·완료')), 324)
 
+    def test_strict_pandas_string_columns(self):
+        # Reproduce the production pandas 3 failure with explicit string dtype,
+        # including an exact source/curated match whose numeric priority is 2.
+        curated = pd.DataFrame({'센터명': ['테스트', '검증센터'], '시도': ['서울특별시'] * 2,
+                                '주소': ['서울특별시 강남구 테스트로 1', '서울특별시 강남구 테스트로 2']}, dtype='string')
+        curated['영업우선순위'] = pd.Series(['', ''], dtype='string')
+        raw = pd.DataFrame({'센터명': ['테스트', '별도후보'], '시도': ['서울특별시'] * 2,
+                            '주소': ['서울특별시 강남구 테스트로 1', '서울특별시 강남구 테스트로 3']}, dtype='string')
+        for c in EXTRA:
+            raw[c] = pd.Series(['', ''], dtype='string')
+        raw['등록회사명'] = pd.Series(['회사명', '별도회사'], dtype='string')
+        raw['영업우선순위'] = pd.Series([2, 9], dtype='int64')
+        merged = merge_registry(curated, raw)
+        self.assertEqual(merged['영업우선순위'].tolist(), [0, 0, 9])
+        self.assertTrue(pd.api.types.is_integer_dtype(merged['영업우선순위']))
+        self.assertEqual(merged.iloc[0]['등록회사명'], '회사명')
+
     def test_api_errors_and_success(self):
         self.assertEqual(parse_response(Reply({'response':{'header':{'resultCode':'00'},'body':{'items':{'item':{'cmpnyNm':'test'}}, 'totalCount':1}}})), ([{'cmpnyNm':'test'}],1))
         with self.assertRaises(APIError):

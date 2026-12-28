@@ -44,9 +44,14 @@ ALIASES = {
 def merge_registry(curated, registry):
     curated = curated.copy().reset_index(drop=True)
     registry = registry.copy().reset_index(drop=True)
-    for c in EXTRA:
+    # pandas 3 uses a strict string dtype for columns initialized with ''.
+    # Curated rows are always priority 0; never copy a numeric rank into a text column.
+    text_columns = [c for c in EXTRA if c != '영업우선순위']
+    for c in text_columns:
         if c not in curated:
             curated[c] = ''
+    curated['영업우선순위'] = pd.Series(0, index=curated.index, dtype='int64')
+    registry['영업우선순위'] = pd.to_numeric(registry['영업우선순위'], errors='coerce').fillna(9).astype('int64')
     consumed = set()
     for i, row in curated.iterrows():
         name = norm(ALIASES.get(row['센터명'], row['센터명']))
@@ -63,10 +68,10 @@ def merge_registry(curated, registry):
         if len(matches) == 1:
             j = matches[0]
             consumed.add(j)
-            for c in EXTRA:
+            for c in text_columns:
                 curated.at[i, c] = registry.at[j, c]
-        curated.at[i, '영업우선순위'] = 0
     result = pd.concat([curated, registry.drop(index=list(consumed))], ignore_index=True)
+    result['영업우선순위'] = pd.to_numeric(result['영업우선순위'], errors='coerce').fillna(9).astype('int64')
     return result.drop_duplicates(['센터명', '주소'], keep='first').reset_index(drop=True)
 
 class APIError(Exception):
