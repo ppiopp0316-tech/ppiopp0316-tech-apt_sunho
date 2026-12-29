@@ -30,17 +30,17 @@ COLS = {
     "origin": "원문",        # 공식 원문 주소
 }
 
-ACCENT = "#7D9CDA"      # 남색
-HIGHLIGHT = "#E88D52"   # 주황 (이번 달)
+ACCENT = "#9290C3"      # 라벤더
+HIGHLIGHT = "#E2AF8B"   # 주황 (이번 달)
 PAGE_SIZE = 20
 TOP_REGIONS = 6
 
 SOURCE_TAGS = {
-    "청약홈": ("#EEF1F6", "#1E3A6E"),
-    "LH청약플러스": ("#E6F2EB", "#1F5C3A"),
-    "공식 보완DB": ("#FBEDE3", "#8F3E10"),
+    "청약홈": ("#DCDCEF", "#292957"),
+    "LH청약플러스": ("#DCECE5", "#24583F"),
+    "공식 보완DB": ("#F3E2D4", "#79401C"),
 }
-TAG_DEFAULT = ("#F0EFEA", "#4A535E")
+TAG_DEFAULT = ("#E2E2EF", "#3C405B")
 
 # '인천광역시', '경기도' 등을 '인천', '경기'로 통일
 SIDO_SHORT = {
@@ -57,8 +57,8 @@ _CSS = f"""
 
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
 .st-key-broker_monthly, .st-key-broker_region, .st-key-kic_monthly, .st-key-kic_region {{
-  background:#0B0B0B; border:1px solid #303030; border-radius:14px; padding:22px;
-  color:#F4F4F4;
+  background:#151E3A; border:1px solid #303956; border-radius:14px; padding:22px;
+  color:#EEEFF7;
 }}
 .st-key-apt_table {{ padding:0 0 14px; overflow:visible; }}
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
@@ -72,35 +72,35 @@ _CSS = f"""
 }}
 
 .apt-head {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }}
-.apt-h2 {{ margin:0 !important; padding:0 !important; font-size:17px !important; font-weight:700 !important; color:#F4F4F4!important; }}
-.apt-legend {{ display:flex; gap:14px; font-size:13px; color:#B6B6B6; }}
+.apt-h2 {{ margin:0 !important; padding:0 !important; font-size:17px !important; font-weight:700 !important; color:#EEEFF7!important; }}
+.apt-legend {{ display:flex; gap:14px; font-size:13px; color:#B9C0D6; }}
 .apt-legend span {{ display:flex; align-items:center; gap:6px; }}
 .apt-dot {{ width:10px; height:10px; border-radius:2px; display:inline-block; }}
 
 .apt-region-row {{ margin-top:16px; }}
 .apt-region-top {{ display:flex; justify-content:space-between; font-size:14px; }}
-.apt-region-top b {{ font-weight:500; color:#F4F4F4; }}
-.apt-region-top span {{ color:#B6B6B6; }}
-.apt-track {{ height:8px; background:#252525; border-radius:4px; margin-top:6px; }}
+.apt-region-top b {{ font-weight:500; color:#EEEFF7; }}
+.apt-region-top span {{ color:#B9C0D6; }}
+.apt-track {{ height:8px; background:#303956; border-radius:4px; margin-top:6px; }}
 .apt-fill {{ height:8px; background:{ACCENT}; border-radius:4px; }}
 
-.apt-table-head {{ padding:18px 22px; border-bottom:1px solid #303030; }}
-.apt-count {{ font-size:14px; font-weight:500; color:#B6B6B6; margin-left:6px; }}
+.apt-table-head {{ padding:18px 22px; border-bottom:1px solid #303956; }}
+.apt-count {{ font-size:14px; font-weight:500; color:#B9C0D6; margin-left:6px; }}
 .apt-scroll {{ overflow-x:auto; }}
 .apt-table {{ width:100%; min-width:900px; border-collapse:collapse; font-size:14px; margin:0; }}
-.apt-table th {{ background:#121212; text-align:left; color:#B6B6B6; font-weight:600;
+.apt-table th {{ background:#20294B; text-align:left; color:#B9C0D6; font-weight:600;
   font-size:13px; padding:12px; border:none; white-space:nowrap; }}
-.apt-table td {{ padding:14px 12px; border:none; border-top:1px solid #252525; color:#F4F4F4; }}
+.apt-table td {{ padding:14px 12px; border:none; border-top:1px solid #303956; color:#EEEFF7; }}
 .apt-table th:first-child, .apt-table td:first-child {{ padding-left:22px; }}
 .apt-table th:last-child, .apt-table td:last-child {{ padding-right:22px; }}
 .apt-table .num {{ text-align:right; white-space:nowrap; }}
-.apt-table .sub {{ color:#B6B6B6; }}
+.apt-table .sub {{ color:#B9C0D6; }}
 .apt-table .strong {{ font-weight:600; }}
-.apt-table .strong a {{ color:#F4F4F4!important; text-decoration:none; border-bottom:1px solid #515151; }}
+.apt-table .strong a {{ color:#EEEFF7!important; text-decoration:none; border-bottom:1px solid #535C91; }}
 .apt-table .strong a:hover {{ color:{ACCENT}; border-color:{ACCENT}; }}
-.apt-table .link a {{ color:{ACCENT}!important; font-size:13px; white-space:nowrap; }}
+.apt-table .link a {{ color:#D6D4F1!important; font-size:13px; white-space:nowrap; }}
 .apt-tag {{ display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }}
-.apt-empty {{ padding:28px 22px; color:#B6B6B6; font-size:14px; }}
+.apt-empty {{ padding:28px 22px; color:#B9C0D6; font-size:14px; }}
 
 .st-key-apt_table [data-testid="stHorizontalBlock"],
 .st-key-apt_table [data-testid="stRadio"],
@@ -176,8 +176,8 @@ def _render_monthly(d: pd.DataFrame):
         many = len(m) > 18
         x = alt.X("label:N", sort=None, title=None,
                   axis=alt.Axis(labelAngle=-45 if many else 0, labelFont="IBM Plex Mono",
-                                labelFontSize=11, labelColor="#B6B6B6", ticks=False,
-                                domainColor="#515151", labelOverlap=True))
+                                labelFontSize=11, labelColor="#B9C0D6", ticks=False,
+                                domainColor="#535C91", labelOverlap=True))
         bars = alt.Chart(m).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
             x=x,
             y=alt.Y("units:Q", title=None, axis=None),
@@ -188,9 +188,9 @@ def _render_monthly(d: pd.DataFrame):
         chart = bars
         if not many:
             labels = alt.Chart(m).mark_text(dy=-8, font="IBM Plex Mono", fontSize=11,
-                                            color="#B6B6B6").encode(x=x, y="units:Q", text="k:N")
+                                            color="#B9C0D6").encode(x=x, y="units:Q", text="k:N")
             chart = bars + labels
-        st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0).configure(background="#0B0B0B"),
+        st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0).configure(background="#151E3A", axis={"titleColor": "#D5D8E9", "labelColor": "#B9C0D6"}, legend={"labelColor": "#B9C0D6", "titleColor": "#D5D8E9"}),
                         width="stretch", theme=None)
 
 
@@ -265,20 +265,20 @@ def render_broker_charts(recent, today, days):
         else:
             x = alt.X("label:N", sort=None, title=None,
                       axis=alt.Axis(labelAngle=-45 if len(monthly) > 8 else 0,
-                                    labelFontSize=11, labelColor="#B6B6B6",
-                                    ticks=False, domainColor="#515151"))
+                                    labelFontSize=11, labelColor="#B9C0D6",
+                                    ticks=False, domainColor="#535C91"))
             y = alt.Y("count:Q", title=None, axis=alt.Axis(
-                      labelColor="#B6B6B6", gridColor="#262b32",
+                      labelColor="#B9C0D6", gridColor="#303956",
                       tickMinStep=1, format=",d"), scale=alt.Scale(zero=True))
             bars = alt.Chart(monthly).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
                 x=x, y=y,
                 color=alt.condition("datum.is_now", alt.value(HIGHLIGHT), alt.value(ACCENT)),
                 tooltip=[alt.Tooltip("month:N", title="등록월"),
                          alt.Tooltip("count:Q", title="신규 업체 수", format=",d")])
-            labels = alt.Chart(monthly).mark_text(dy=-8, fontSize=11, color="#D0D6DF").encode(
+            labels = alt.Chart(monthly).mark_text(dy=-8, fontSize=11, color="#D5D8E9").encode(
                 x=x, y=y, text=alt.Text("count:Q", format=",d"))
             st.altair_chart((bars + labels).properties(height=260)
-                            .configure_view(strokeWidth=0).configure(background="#0B0B0B"),
+                            .configure_view(strokeWidth=0).configure(background="#151E3A", axis={"titleColor": "#D5D8E9", "labelColor": "#B9C0D6"}, legend={"labelColor": "#B9C0D6", "titleColor": "#D5D8E9"}),
                             width="stretch", theme=None)
     with right, st.container(key="broker_region"):
         st.markdown('<h3 class="apt-h2">시·도별 신규 부동산 비중</h3>', unsafe_allow_html=True)
@@ -317,12 +317,12 @@ def render_kic_charts(df):
             st.caption("확인된 월별 일정이 없습니다.")
         else:
             chart = alt.Chart(counts).mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3).encode(
-                x=alt.X("일정월:N", sort="ascending", title=None, axis=alt.Axis(labelColor="#B6B6B6", labelAngle=-45)),
-                y=alt.Y("센터 수:Q", title=None, axis=alt.Axis(labelColor="#B6B6B6", tickMinStep=1, gridColor="#262b32")),
+                x=alt.X("일정월:N", sort="ascending", title=None, axis=alt.Axis(labelColor="#B9C0D6", labelAngle=-45)),
+                y=alt.Y("센터 수:Q", title=None, axis=alt.Axis(labelColor="#B9C0D6", tickMinStep=1, gridColor="#303956")),
                 color=alt.Color("구분:N", scale=alt.Scale(domain=schedule_types, range=[ACCENT, HIGHLIGHT]),
-                                legend=alt.Legend(title=None, orient="top", labelColor="#B6B6B6")),
+                                legend=alt.Legend(title=None, orient="top", labelColor="#B9C0D6")),
                 tooltip=["일정월:N", "구분:N", "센터 수:Q"])
-            st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0).configure(background="#0B0B0B"), width="stretch", theme=None)
+            st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0).configure(background="#151E3A", axis={"titleColor": "#D5D8E9", "labelColor": "#B9C0D6"}, legend={"labelColor": "#B9C0D6", "titleColor": "#D5D8E9"}), width="stretch", theme=None)
     with right, st.container(key="kic_region"):
         st.markdown('<h3 class="apt-h2">시·도별 조회 센터</h3>', unsafe_allow_html=True)
         total = int(region.sum())

@@ -294,7 +294,7 @@ function charts() {
     max = Math.max(...months.values(), 1),
     total = [...regions.values()].reduce((a, b) => a + b, 0),
     regionMax = Math.max(...regions.values(), 1);
-  return `<div class="chart-grid"><section class="panel panel-pad"><div class="panel-head"><h2>월별 입주 세대수</h2><small>■ 예정　<span style="color:#bd6d3e">■ 이번 달</span></small></div><div class="bar-scroll"><div class="bars">${ordered.map(([m, n]) => `<div class="bar-item"><div class="bar ${m === seoulToday().slice(0, 7) ? "now" : ""}" style="height:${Math.max((n / max) * 130, 2)}px" aria-label="${esc(m)} ${fmt(n)}세대"><strong>${fmt(n)}</strong></div><small>${esc(m.slice(2).replace("-", "."))}</small></div>`).join("")}</div></div></section><section class="panel panel-pad"><div class="panel-head"><h2>시·도별 입주 비중</h2><small>세대수 기준</small></div>${[
+  return `<div class="chart-grid"><section class="panel panel-pad"><div class="panel-head"><h2>월별 입주 세대수</h2><small>■ 예정　<span style="color:#E2AF8B">■ 이번 달</span></small></div><div class="bar-scroll"><div class="bars">${ordered.map(([m, n]) => `<div class="bar-item"><div class="bar ${m === seoulToday().slice(0, 7) ? "now" : ""}" style="height:${Math.max((n / max) * 130, 2)}px" aria-label="${esc(m)} ${fmt(n)}세대"><strong>${fmt(n)}</strong></div><small>${esc(m.slice(2).replace("-", "."))}</small></div>`).join("")}</div></div></section><section class="panel panel-pad"><div class="panel-head"><h2>시·도별 입주 비중</h2><small>세대수 기준</small></div>${[
     ...regions,
   ]
     .sort((a, b) => b[1] - a[1])

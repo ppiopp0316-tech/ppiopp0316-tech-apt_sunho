@@ -28,34 +28,34 @@ def configure_page():
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
 
     :root{
-      --bg:#0d0f12;
-      --sidebar:#131519;
-      --panel:#15181d;
-      --panel2:#191d23;
-      --line:#2B2B2B;
-      --line2:#424242;
-      --text:#FFFFFF;
-      --soft:#D9D9D9;
-      --muted:#8E8E8E;
+      --bg:#0B122B;
+      --sidebar:#111A35;
+      --panel:#151E3A;
+      --panel2:#1A2342;
+      --line:#303956;
+      --line2:#495376;
+      --text:#F0EFF7;
+      --soft:#D5D8E9;
+      --muted:#A4ADC7;
     }
 
     html,body,[class*="css"]{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
-    .stApp{background:#0d0f12;color:#fff;}
+    .stApp{background:#0B122B;color:#F0EFF7;}
     .block-container{padding:4.4rem 5rem 3rem;max-width:1220px;}
     @media(max-width:1150px){.block-container{padding-left:2rem;padding-right:2rem;}}
-    .stApp h1,.stApp h2,.stApp h3{color:#fff!important;letter-spacing:-.9px!important;}
-    .stApp p,.stApp label,.stApp li{color:#d6d6d6;}
-    .stApp [data-testid="stCaptionContainer"]{color:#858585!important;}
+    .stApp h1,.stApp h2,.stApp h3{color:#F0EFF7!important;letter-spacing:-.9px!important;}
+    .stApp p,.stApp label,.stApp li{color:#D5D8E9;}
+    .stApp [data-testid="stCaptionContainer"]{color:#A4ADC7!important;}
 
     /* Sidebar */
     [data-testid="stSidebar"]{
-      background:#131519;
-      border-right:1px solid #2c3038;
+      background:#111A35;
+      border-right:1px solid #303956;
       box-shadow:none;
       /* The native width and collapsed state must remain under Streamlit control. */
     }
     [data-testid="stSidebar"] > div:first-child{padding-top:2.8rem;}
-    [data-testid="stSidebar"] *{color:#f7f7f7!important;}
+    [data-testid="stSidebar"] *{color:#EDEEF7!important;}
     [data-testid="stSidebar"] h2{
       font-size:22px!important;
       font-weight:800!important;
@@ -65,10 +65,10 @@ def configure_page():
     [data-testid="stSidebar"] [data-testid="stCaptionContainer"]{
       font-size:10px!important;
       letter-spacing:.12em;
-      color:#8f8f8f!important;
+      color:#A4ADC7!important;
       margin-bottom:1.2rem;
     }
-    [data-testid="stSidebar"] hr{border-color:#242424;margin:1rem 0;}
+    [data-testid="stSidebar"] hr{border-color:#303956;margin:1rem 0;}
     [data-testid="stSidebar"] [role="radiogroup"]{gap:.32rem;}
     [data-testid="stSidebar"] [role="radiogroup"] label{
       min-height:48px;
@@ -79,46 +79,46 @@ def configure_page():
       font-weight:600;
       font-size:15px;
     }
-    [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#1b2028;}
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#20294B;}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){
-      background:#1b2942;
-      border-color:#344562;
+      background:#252952;
+      border-color:#535C91;
     }
 
-    /* Reference-inspired dashboard: restrained charcoal and blue. */
+    /* Muted navy, indigo and lavender dashboard. */
     .sidebar-brand{display:flex;align-items:center;gap:12px;margin:8px 0 24px;}
     .brand-icon{width:44px;height:44px;display:grid;place-items:center;flex:none;
-      background:#111722;border:1px solid #2b3039;border-radius:10px;color:#80aafa;font-size:26px;}
+      background:#1B1A55;border:1px solid #303956;border-radius:10px;color:#B4B3E2;font-size:26px;}
     .brand-title{font-size:17px;font-weight:750;letter-spacing:-.3px;line-height:1.25;}
-    .brand-subtitle{font-size:12px;color:#9ba3b0!important;margin-top:6px;}
+    .brand-subtitle{font-size:12px;color:#ACB4CC!important;margin-top:6px;}
     .st-key-main_page [role="radiogroup"] label{position:relative;padding-left:.65rem!important;
       margin:0;min-height:46px!important;border-left:3px solid transparent;box-sizing:border-box;}
-    .st-key-main_page [role="radiogroup"] label:has(input:checked){background:#1b2942!important;
-      border-color:#243550!important;border-left-color:#5a8df6!important;}
-    .st-key-main_page [role="radiogroup"] label:has(input:focus-visible){outline:2px solid #80aafa;outline-offset:2px;}
-    .home-hero{padding:2px 0 32px;border-bottom:1px solid #282c32;margin-bottom:0;}
-    .home-kicker{font-size:14px;font-weight:650;color:#8aaff5;margin-bottom:10px;}
-    .home-heading{font-size:40px;font-weight:800;letter-spacing:-1.75px;color:#f5f7fa;line-height:1.18;margin:0 0 10px;}
-    .home-desc{font-size:16px;color:#adb4c0;line-height:1.65;}
-    .home-card{height:168px;border:1px solid #2c3038;border-radius:12px;
-      padding:22px;background:#15181d;box-sizing:border-box;}
+    .st-key-main_page [role="radiogroup"] label:has(input:checked){background:#252952!important;
+      border-color:#39426E!important;border-left-color:#9290C3!important;}
+    .st-key-main_page [role="radiogroup"] label:has(input:focus-visible){outline:2px solid #B4B3E2;outline-offset:2px;}
+    .home-hero{padding:2px 0 32px;border-bottom:1px solid #303956;margin-bottom:0;}
+    .home-kicker{font-size:14px;font-weight:650;color:#B4B3E2;margin-bottom:10px;}
+    .home-heading{font-size:40px;font-weight:800;letter-spacing:-1.75px;color:#EEEFF7;line-height:1.18;margin:0 0 10px;}
+    .home-desc{font-size:16px;color:#B9C0D6;line-height:1.65;}
+    .home-card{height:168px;border:1px solid #303956;border-radius:12px;
+      padding:22px;background:#151E3A;box-sizing:border-box;}
     .home-card-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:11px;
-      background:#1b2943;color:#91b6ff;font-size:24px;line-height:1;margin-bottom:13px;}
-    .home-card-title{font-size:19px;font-weight:750;letter-spacing:-.55px;color:#f5f7fa;margin-bottom:5px;}
-    .home-card-desc{font-size:14px;line-height:1.55;color:#a9b1bd;word-break:keep-all;}
-    .home-section{margin:25px 0 1px;font-size:20px;font-weight:750;color:#f5f7fa;letter-spacing:-.5px;}
+      background:#252952;color:#B4B3E2;font-size:24px;line-height:1;margin-bottom:13px;}
+    .home-card-title{font-size:19px;font-weight:750;letter-spacing:-.55px;color:#EEEFF7;margin-bottom:5px;}
+    .home-card-desc{font-size:14px;line-height:1.55;color:#B9C0D6;word-break:keep-all;}
+    .home-section{margin:25px 0 1px;font-size:20px;font-weight:750;color:#EEEFF7;letter-spacing:-.5px;}
     .st-key-home_primary [data-testid="stVerticalBlock"],
     .st-key-home_quick [data-testid="stVerticalBlock"]{gap:0!important;}
     .st-key-home_primary [data-testid="stHorizontalBlock"],
     .st-key-home_quick [data-testid="stHorizontalBlock"]{gap:16px!important;}
     .st-key-home_primary button,.st-key-home_quick button{
-      width:100%;border:1px solid #30343c!important;background:#15181d!important;
+      width:100%;border:1px solid #343C5A!important;background:#151E3A!important;
       border-radius:8px!important;min-height:44px!important;font-size:14px!important;font-weight:500!important;
-      color:#e1e6ee!important;}
+      color:#E1E3F0!important;}
     .st-key-home_primary button:hover,.st-key-home_quick button:hover{
-      background:#1b2942!important;border-color:#658fe4!important;color:#fff!important;}
+      background:#252952!important;border-color:#9290C3!important;color:#F0EFF7!important;}
     .st-key-home_primary button:focus-visible,.st-key-home_quick button:focus-visible{
-      outline:2px solid #83a9ff!important;outline-offset:2px;}
+      outline:2px solid #B4B3E2!important;outline-offset:2px;}
     @media(max-width:700px){
       .home-heading{font-size:32px;}
       .home-desc{font-size:14px;}
@@ -130,65 +130,65 @@ def configure_page():
       .st-key-home_quick [data-testid="stColumn"]{width:100%!important;flex:1 1 100%!important;min-width:0!important;}
     }
 
-    /* Native widgets */
+    /* Native widgets: dark, low-glare inputs and menus. */
     .stApp [data-baseweb="select"] > div{
       border-radius:8px!important;
-      border:1px solid #D8D8D8!important;
-      background:#FFFFFF!important;
-      color:#111111!important;
+      border:1px solid #535C91!important;
+      background:#30365D!important;
+      color:#EEEFF7!important;
       box-shadow:none!important;
     }
     .stApp [data-baseweb="select"] *{
-      color:#111111!important;
-      fill:#111111!important;
+      color:#EEEFF7!important;
+      fill:#EEEFF7!important;
     }
     .stApp [data-baseweb="input"],
     .stApp [data-baseweb="base-input"]{
       border-radius:8px!important;
-      border:1px solid #D8D8D8!important;
-      background:#FFFFFF!important;
-      color:#111111!important;
+      border:1px solid #535C91!important;
+      background:#30365D!important;
+      color:#EEEFF7!important;
       box-shadow:none!important;
     }
     .stApp input{
-      background:#FFFFFF!important;
-      color:#111111!important;
-      -webkit-text-fill-color:#111111!important;
-      caret-color:#111111!important;
+      background:#30365D!important;
+      color:#EEEFF7!important;
+      -webkit-text-fill-color:#EEEFF7!important;
+      caret-color:#EEEFF7!important;
     }
     .stApp input::placeholder{
-      color:#8A8A8A!important;
-      -webkit-text-fill-color:#8A8A8A!important;
+      color:#B3B8D1!important;
+      -webkit-text-fill-color:#B3B8D1!important;
       opacity:1!important;
     }
     .stApp textarea{
       border-radius:8px!important;
-      border:1px solid #303030!important;
-      background:#15181d!important;
-      color:#FFFFFF!important;
-      -webkit-text-fill-color:#FFFFFF!important;
+      border:1px solid #343C5A!important;
+      background:#151E3A!important;
+      color:#EEEFF7!important;
+      -webkit-text-fill-color:#EEEFF7!important;
       box-shadow:none!important;
     }
     .stApp textarea::placeholder{
-      color:#888!important;
-      -webkit-text-fill-color:#888!important;
+      color:#A4ADC7!important;
+      -webkit-text-fill-color:#A4ADC7!important;
       opacity:1!important;
     }
     .stApp [data-baseweb="popover"],
     .stApp [role="listbox"]{
-      background:#FFFFFF!important;
+      background:#30365D!important;
     }
     .stApp [data-baseweb="popover"] *,
     .stApp [role="listbox"] *,
     .stApp [role="option"] *{
-      color:#111111!important;
-      fill:#111111!important;
+      color:#EEEFF7!important;
+      fill:#EEEFF7!important;
     }
 
     /* Preserve the native expand control (inside stToolbar) on touch screens
        and when desktop users collapse the sidebar. Only hide the right-side actions. */
     header[data-testid="stHeader"]{
-      background:#0d0f12!important;
+      background:#0B122B!important;
       height:3rem!important;
       min-height:3rem!important;
     }
@@ -204,82 +204,82 @@ def configure_page():
     }
     [data-testid="stExpandSidebarButton"],
     [data-testid="stSidebarCollapseButton"] button{
-      color:#fff!important;
+      color:#F0EFF7!important;
       min-width:44px!important;
       min-height:44px!important;
-      background:#171717!important;
-      border:1px solid #414141!important;
+      background:#20294B!important;
+      border:1px solid #495376!important;
       border-radius:8px!important;
       touch-action:manipulation;
     }
     [data-testid="stExpandSidebarButton"] *,
     [data-testid="stSidebarCollapseButton"] button *{
-      color:#fff!important;
-      fill:#fff!important;
+      color:#F0EFF7!important;
+      fill:#F0EFF7!important;
     }
     .st-key-mobile_nav{display:none!important;}
 
     [data-testid="stAppViewContainer"],
     [data-testid="stMain"]{
-      background:#0d0f12!important;
+      background:#0B122B!important;
     }
 
     .stApp .stDownloadButton button,.stApp .stButton button,.stApp .stLinkButton a{
       border-radius:8px;
-      border:1px solid #343434;
-      background:#15181d;
-      color:#F4F4F4!important;
+      border:1px solid #3A4468;
+      background:#151E3A;
+      color:#EEEFF7!important;
       font-weight:700;
       min-height:40px;
       box-shadow:none;
     }
     .stApp .stDownloadButton button:hover,.stApp .stButton button:hover,.stApp .stLinkButton a:hover{
-      background:#1b2942;border-color:#658fe4;color:#fff!important;
+      background:#252952;border-color:#9290C3;color:#F0EFF7!important;
     }
     .stApp button[kind="primary"]{
-      background:#4375cf!important;color:#fff!important;border-color:#4375cf!important;
+      background:#535C91!important;color:#F0EFF7!important;border-color:#535C91!important;
     }
     .stApp [data-testid="stDataFrame"]{
-      border:1px solid #292929;border-radius:9px;overflow:hidden;background:#15181d;
+      border:1px solid #303956;border-radius:9px;overflow:hidden;background:#151E3A;
     }
     .stApp [data-testid="stExpander"]{
-      background:#15181d;border:1px solid #252525;border-radius:9px;
+      background:#151E3A;border:1px solid #303956;border-radius:9px;
     }
     .stApp [data-testid="stAlert"]{
-      border-radius:8px;border:1px solid #2C2C2C;background:#0A0A0A!important;
+      border-radius:8px;border:1px solid #303956;background:#151E3A!important;
     }
 
-    .stApp [data-testid="stAlert"] [role="alert"]{background:#181818!important;color:#F4F4F4!important;}
+    .stApp [data-testid="stAlert"] [role="alert"]{background:#20294B!important;color:#EEEFF7!important;}
     .stApp [data-testid="stAlert"] p{color:inherit!important;}
 
-    /* Links on light native surfaces stay dark; dark custom cards stay white */
-    .stApp a{color:#111!important;}
-    .stApp a:hover{color:#000!important;text-decoration:underline;}
+    /* Readable links across the dark dashboard; external buttons retain dark text. */
+    .stApp a{color:#D6D4F1!important;}
+    .stApp a:hover{color:#F0EFF7!important;text-decoration:underline;}
     .stApp .apt-name a,.stApp .broker-name a,
     [data-testid="stSidebar"] a,
     .stApp .stLinkButton a{
-      color:#fff!important;
+      color:#F0EFF7!important;
     }
     .stApp [data-testid="stDataFrame"] a,
     .stApp [data-testid="stTable"] a{
-      color:#111!important;
+      color:#D6D4F1!important;
     }
 
-    .apt-card,.broker-card{background:#15181d;border:1px solid #252525;border-radius:9px;padding:17px 18px;margin-bottom:10px;}
-    .movein{font-size:.9rem;font-weight:700;color:#dadada;}
-    .apt-naver-link{display:inline-block;margin-top:10px;padding:7px 12px;border:1px solid #41577b;border-radius:8px;color:#b8d0ff!important;text-decoration:none;font-weight:600;}
+    .apt-card,.broker-card{background:#151E3A;border:1px solid #303956;border-radius:9px;padding:17px 18px;margin-bottom:10px;}
+    .movein{font-size:.9rem;font-weight:700;color:#D5D8E9;}
+    .apt-naver-link{display:inline-block;margin-top:10px;padding:7px 12px;border:1px solid #535C91;border-radius:8px;color:#D6D4F1!important;text-decoration:none;font-weight:600;}
     .apt-name,.broker-name{font-size:1.06rem;font-weight:800;margin:6px 0 9px;}
-    .apt-name a,.broker-name a{color:#fff!important;text-decoration:none;border-bottom:1px solid #4b4b4b;}
-    .meta{font-size:.91rem;line-height:1.68;color:#999;}
-    .source-box{padding:.85rem 1rem;border-radius:9px;border:1px solid #262626;background:#15181d;margin:.3rem 0 1rem;}
+    .apt-name a,.broker-name a{color:#F0EFF7!important;text-decoration:none;border-bottom:1px solid #535C91;}
+    .meta{font-size:.91rem;line-height:1.68;color:#B3BCD3;}
+    .source-box{padding:.85rem 1rem;border-radius:9px;border:1px solid #303956;background:#151E3A;margin:.3rem 0 1rem;}
 
     @media(max-width:820px){
       .block-container{padding:3.5rem 1rem 2rem!important;}
       .st-key-mobile_nav{
         display:flex!important;
         flex-direction:column!important;
-        border:1px solid #343434;
-        background:#0C0C0C;
+        border:1px solid #3A4468;
+        background:#111A35;
         border-radius:12px;
         padding:12px 14px;
         margin-bottom:10px;
@@ -293,9 +293,9 @@ def configure_page():
     }
 
     .home-apt-mobile{display:none;}
-    .home-apt-desktop th,.home-apt-desktop td{color:#e1e6ef!important;text-align:left;}
-    .home-apt-desktop a,.home-apt-desktop a:visited{color:#a9c5ff!important;}
-    .st-key-home_primary button[kind="primary"]{background:#263b60!important;border-color:#83a9ff!important;color:#fff!important;}
+    .home-apt-desktop th,.home-apt-desktop td{color:#E1E3F0!important;text-align:left;}
+    .home-apt-desktop a,.home-apt-desktop a:visited{color:#D6D4F1!important;}
+    .st-key-home_primary button[kind="primary"]{background:#30365D!important;border-color:#B4B3E2!important;color:#F0EFF7!important;}
     @media(max-width:820px){
       .home-heading{font-size:28px!important;}
       .home-hero{padding-bottom:14px!important;}
@@ -306,10 +306,10 @@ def configure_page():
       .stApp button,.stApp .stLinkButton a{min-height:44px;}
       .home-apt-desktop{display:none!important;}
       .home-apt-mobile{display:grid!important;gap:10px;}
-      .home-apt-mobile article{background:#15191f;border:1px solid #30343c;border-radius:12px;padding:12px;overflow-wrap:anywhere;}
-      .home-apt-mobile .apt-name{color:#f3f5f8!important;font-size:16px;font-weight:700;line-height:1.4;}
-      .home-apt-mobile .apt-meta{color:#c1c8d3!important;font-size:14px;line-height:1.5;margin-top:5px;}
-      .home-apt-mobile a.apt-map{display:inline-block;color:#b8d0ff!important;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #41577b;border-radius:8px;padding:8px 12px;margin-top:8px;}
+      .home-apt-mobile article{background:#151E3A;border:1px solid #343C5A;border-radius:12px;padding:12px;overflow-wrap:anywhere;}
+      .home-apt-mobile .apt-name{color:#EEEFF7!important;font-size:16px;font-weight:700;line-height:1.4;}
+      .home-apt-mobile .apt-meta{color:#B9C0D6!important;font-size:14px;line-height:1.5;margin-top:5px;}
+      .home-apt-mobile a.apt-map{display:inline-block;color:#D6D4F1!important;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #535C91;border-radius:8px;padding:8px 12px;margin-top:8px;}
       
       .st-key-home_broker_rank [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:8px!important;}
       .st-key-home_broker_rank [data-testid="stColumn"]:first-child{flex:1 1 75%!important;min-width:0!important;}
@@ -325,59 +325,82 @@ def configure_page():
     [data-testid="stSidebar"] [data-baseweb="input"],
     [data-testid="stSidebar"] [data-baseweb="base-input"],
     .st-key-mobile_nav [data-baseweb="select"] > div{
-      background:#263b60!important;border-color:#587294!important;
-      color:#edf2f8!important;box-shadow:none!important;
+      background:#30365D!important;border-color:#535C91!important;
+      color:#EEEFF7!important;box-shadow:none!important;
     }
     [data-testid="stSidebar"] [data-baseweb="select"] *,
     .st-key-mobile_nav [data-baseweb="select"] *{
-      color:#edf2f8!important;fill:#edf2f8!important;
+      color:#EEEFF7!important;fill:#EEEFF7!important;
     }
     [data-testid="stSidebar"] input:not([type="radio"]):not([type="checkbox"]){
-      background:#263b60!important;color:#edf2f8!important;
-      -webkit-text-fill-color:#edf2f8!important;caret-color:#edf2f8!important;
+      background:#30365D!important;color:#EEEFF7!important;
+      -webkit-text-fill-color:#EEEFF7!important;caret-color:#EEEFF7!important;
     }
     [data-testid="stSidebar"] input::placeholder{
-      color:#bdc9db!important;-webkit-text-fill-color:#bdc9db!important;
+      color:#CBCDE1!important;-webkit-text-fill-color:#CBCDE1!important;
     }
     [data-testid="stSidebar"] [data-testid="stNumberInput"] button{
-      background:#263b60!important;color:#edf2f8!important;
-      border-color:#587294!important;
+      background:#30365D!important;color:#EEEFF7!important;
+      border-color:#535C91!important;
     }
     [data-testid="stSidebar"] [data-testid="stNumberInput"] button svg{
-      fill:#edf2f8!important;color:#edf2f8!important;
+      fill:#EEEFF7!important;color:#EEEFF7!important;
     }
     [data-testid="stSidebar"] [data-baseweb="select"] > div:focus-within,
     [data-testid="stSidebar"] [data-baseweb="input"]:focus-within,
     .st-key-mobile_nav [data-baseweb="select"] > div:focus-within{
-      border-color:#8aa6ce!important;box-shadow:0 0 0 1px #8aa6ce!important;
+      border-color:#B4B3E2!important;box-shadow:0 0 0 1px #B4B3E2!important;
     }
     .stApp [data-baseweb="popover"]:has([role="listbox"]),
     .stApp [data-baseweb="popover"]:has([role="listbox"]) > div,
-    .stApp [role="listbox"]{background:#263b60!important;}
+    .stApp [role="listbox"]{background:#30365D!important;}
     .stApp [role="listbox"] [role="option"],
     .stApp [role="listbox"] [role="option"] *,
     .stApp [role="option"] *{
-      color:#edf2f8!important;fill:#edf2f8!important;
+      color:#EEEFF7!important;fill:#EEEFF7!important;
     }
-    .stApp [role="listbox"] [role="option"]{background:#263b60!important;}
+    .stApp [role="listbox"] [role="option"]{background:#30365D!important;}
     .stApp [role="listbox"] [role="option"]:hover,
     .stApp [role="listbox"] [role="option"][aria-selected="true"]{
-      background:#3d5275!important;
+      background:#454C78!important;
     }
     .stApp a.apt-naver-link,
     .stApp .home-apt-mobile a.apt-map,
     .stApp .stLinkButton a{
-      background:#b8c8df!important;border:1px solid #8da3c3!important;
-      color:#111111!important;font-weight:650!important;
+      background:#B9B8D8!important;border:1px solid #9290C3!important;
+      color:#10162D!important;font-weight:650!important;
     }
-    .stApp .stLinkButton a *{color:#111111!important;fill:#111111!important;}
+    .stApp .stLinkButton a *{color:#10162D!important;fill:#10162D!important;}
     .stApp a.apt-naver-link:hover,
     .stApp .home-apt-mobile a.apt-map:hover,
     .stApp .stLinkButton a:hover{
-      background:#c9d5e7!important;border-color:#a9bad4!important;
-      color:#111111!important;text-decoration:none!important;
+      background:#D0CFE8!important;border-color:#B0AFD4!important;
+      color:#10162D!important;text-decoration:none!important;
     }
 
+    /* Palette accents and accessible native surfaces. */
+    .stApp [data-testid="stNumberInput"] button{
+      background:#30365D!important;color:#EEEFF7!important;border-color:#535C91!important;
+    }
+    .stApp [data-testid="stNumberInput"] button svg{fill:#EEEFF7!important;}
+    .stApp [data-baseweb="select"] > div:focus-within,
+    .stApp [data-baseweb="input"]:focus-within{
+      border-color:#B4B3E2!important;box-shadow:0 0 0 1px #B4B3E2!important;
+    }
+    [data-baseweb="popover"]:has([role="listbox"]) > div,
+    [role="listbox"]{background:#30365D!important;color:#EEEFF7!important;}
+    [role="listbox"] [role="option"],[role="listbox"] [role="option"] *{
+      color:#EEEFF7!important;fill:#EEEFF7!important;
+    }
+    [role="listbox"] [role="option"]:hover,
+    [role="listbox"] [role="option"][aria-selected="true"]{background:#454C78!important;}
+    .home-card{background:linear-gradient(145deg,#1A2342,#151E3A);border-color:#39426E;}
+    .home-card-icon{border:1px solid #535C91;}
+    .stApp [data-testid="stMetric"]{background:#151E3A;border:1px solid #303956;border-radius:12px;padding:14px;}
+    .stApp [data-testid="stMetricValue"]{color:#EEEFF7!important;}
+    .stApp [data-testid="stCaptionContainer"] p{color:#A4ADC7!important;}
+    .stApp a.apt-naver-link,.stApp .home-apt-mobile a.apt-map,.stApp .stLinkButton a,
+    .stApp .stLinkButton a *{color:#10162D!important;}
     </style>''', unsafe_allow_html=True)
 
 
@@ -1474,7 +1497,7 @@ def render_home_apartment_list(df, today, until, incomplete):
             month = html.escape(str(row['입주예정월']))
             cards.append(f'<article><div class="apt-name">{i}. <a href="{name_url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a></article>')
             rows.append(f'<tr><td>{i}</td><td><a href="{name_url}" title="아파트 단지 검색" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td><a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">중개 ↗</a></td></tr>')
-        st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #2c3038;border-radius:12px;padding:10px;background:#15191f"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th><th>중개</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
+        st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #303956;border-radius:12px;padding:10px;background:#151E3A"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th><th>중개</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
         st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
     st.caption(f'{today} ~ {until} · 월 단위 자료는 해당 기간과 겹치는 입주예정월을 포함합니다.' + (' · 일부 출처 연결 실패: 확보 자료 기준' if incomplete else ' · 확보 자료 기준'))
 
@@ -1497,11 +1520,11 @@ def render_home_broker_list(stats, available):
         with st.container(border=True, key='home_broker_rank'):
             for i, (_, row) in enumerate(stats.head(5).iterrows(), 1):
                 n = int(row['신규수'])
-                color = '#ed9450' if n >= 10 else '#648ce5'
+                color = '#E2AF8B' if n >= 10 else '#9290C3'
                 left, right = st.columns([5, 1])
                 with left:
                     st.button(f"{i:02d}  {row['지역']}", key=f'home_broker_rank_{i}', width='stretch', on_click=open_broker_region, args=(row['지역'],))
-                    st.markdown(f'<div style="height:7px;background:#292e37;border-radius:8px"><div style="height:7px;width:{100*n/maximum:.1f}%;background:{color};border-radius:8px"></div></div>', unsafe_allow_html=True)
+                    st.markdown(f'<div style="height:7px;background:#303956;border-radius:8px"><div style="height:7px;width:{100*n/maximum:.1f}%;background:{color};border-radius:8px"></div></div>', unsafe_allow_html=True)
                 with right:
                     st.markdown(f'<div style="color:{color};font-size:20px;font-weight:700;text-align:right">{n}곳</div>', unsafe_allow_html=True)
             st.button('신규 등록 집중 지역 전체 보기 →', key='home_broker_all', width='stretch', on_click=open_broker_region)
