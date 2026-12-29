@@ -319,6 +319,65 @@ def configure_page():
       .st-key-home_kic_metrics [data-testid="stColumn"]{width:100%!important;flex:1 1 auto!important;}
       [data-testid="stDataFrame"]{max-width:100%!important;}
     }
+
+    /* Muted, low-glare filters and readable outbound-link buttons. */
+    [data-testid="stSidebar"] [data-baseweb="select"] > div,
+    [data-testid="stSidebar"] [data-baseweb="input"],
+    [data-testid="stSidebar"] [data-baseweb="base-input"],
+    .st-key-mobile_nav [data-baseweb="select"] > div{
+      background:#263b60!important;border-color:#587294!important;
+      color:#edf2f8!important;box-shadow:none!important;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] *,
+    .st-key-mobile_nav [data-baseweb="select"] *{
+      color:#edf2f8!important;fill:#edf2f8!important;
+    }
+    [data-testid="stSidebar"] input:not([type="radio"]):not([type="checkbox"]){
+      background:#263b60!important;color:#edf2f8!important;
+      -webkit-text-fill-color:#edf2f8!important;caret-color:#edf2f8!important;
+    }
+    [data-testid="stSidebar"] input::placeholder{
+      color:#bdc9db!important;-webkit-text-fill-color:#bdc9db!important;
+    }
+    [data-testid="stSidebar"] [data-testid="stNumberInput"] button{
+      background:#263b60!important;color:#edf2f8!important;
+      border-color:#587294!important;
+    }
+    [data-testid="stSidebar"] [data-testid="stNumberInput"] button svg{
+      fill:#edf2f8!important;color:#edf2f8!important;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] > div:focus-within,
+    [data-testid="stSidebar"] [data-baseweb="input"]:focus-within,
+    .st-key-mobile_nav [data-baseweb="select"] > div:focus-within{
+      border-color:#8aa6ce!important;box-shadow:0 0 0 1px #8aa6ce!important;
+    }
+    .stApp [data-baseweb="popover"]:has([role="listbox"]),
+    .stApp [data-baseweb="popover"]:has([role="listbox"]) > div,
+    .stApp [role="listbox"]{background:#263b60!important;}
+    .stApp [role="listbox"] [role="option"],
+    .stApp [role="listbox"] [role="option"] *,
+    .stApp [role="option"] *{
+      color:#edf2f8!important;fill:#edf2f8!important;
+    }
+    .stApp [role="listbox"] [role="option"]{background:#263b60!important;}
+    .stApp [role="listbox"] [role="option"]:hover,
+    .stApp [role="listbox"] [role="option"][aria-selected="true"]{
+      background:#3d5275!important;
+    }
+    .stApp a.apt-naver-link,
+    .stApp .home-apt-mobile a.apt-map,
+    .stApp .stLinkButton a{
+      background:#b8c8df!important;border:1px solid #8da3c3!important;
+      color:#111111!important;font-weight:650!important;
+    }
+    .stApp .stLinkButton a *{color:#111111!important;fill:#111111!important;}
+    .stApp a.apt-naver-link:hover,
+    .stApp .home-apt-mobile a.apt-map:hover,
+    .stApp .stLinkButton a:hover{
+      background:#c9d5e7!important;border-color:#a9bad4!important;
+      color:#111111!important;text-decoration:none!important;
+    }
+
     </style>''', unsafe_allow_html=True)
 
 
