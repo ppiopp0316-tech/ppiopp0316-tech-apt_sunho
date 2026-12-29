@@ -28,7 +28,7 @@ jobs:
         run: |
           python -m py_compile scripts/refresh_broker_vworld.py streamlit_app.py
           python -m unittest discover -s tests -p 'test_broker_vworld.py'
-      - name: 전국 17개 시도 수집
+      - name: 전국 16개 광역 지자체 수집
         env:
           VWORLD_API_KEY: ${{ secrets.VWORLD_API_KEY }}
         run: python scripts/refresh_broker_vworld.py
