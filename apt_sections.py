@@ -412,13 +412,11 @@ def render_table(df: pd.DataFrame, context=()):
             broker_url = _safe_url(raw_url)
             link_label = naver_link_label(raw_url)
             name = (f'<a href="{name_url}" target="_blank" rel="noopener noreferrer" '
-                    f'title="아파트 단지 검색">{_esc(row.name)} ↗</a>') if name_url else _esc(row.name)
-            broker_link = (f'<a href="{broker_url}" target="_blank" rel="noopener noreferrer" title="{link_label}">중개 ↗</a>') if broker_url else ""
+                    f'title="아파트 단지 검색">{_esc(row.name)} ↗</a>') if name_url and row.naver_name != NPAY_HOME else _esc(row.name)
+            broker_text = link_label if raw_url.startswith('https://pre.land.') else '중개'
+            broker_link = (f'<a href="{broker_url}" target="_blank" rel="noopener noreferrer" title="{link_label}">{broker_text} ↗</a>') if broker_url and raw_url != NPAY_HOME else ""
             if raw_url == NPAY_HOME or row.naver_name == NPAY_HOME:
-                term = _esc(naver_search_term(row.name, row.sido, row.sigungu))
-                name += f'<div class="sub">직접 검색: {term}</div>'
-            if raw_url == NPAY_HOME:
-                broker_link = f'<a href="{broker_url}" target="_blank" rel="noopener noreferrer">직접 검색 ↗</a>'
+                name += '<div class="sub">네이버페이 단지 링크 확인 중</div>'
             origin = _safe_url(row.origin)
             origin_link = f'<a href="{origin}" target="_blank" rel="noopener noreferrer">공식 원문</a>' if origin else ""
             tag = f'<span class="apt-tag" style="background:{bg};color:{fg}">{_esc(row.source)}</span>' if row.source else ""
