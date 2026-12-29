@@ -38,17 +38,28 @@ jobs:
               elif isinstance(obj,list):
                   print('  '*depth+'list length='+str(len(obj)))
                   if obj: describe(obj[0],depth+1)
-          for region, page in [('11110',1),('41',1),('41',2)]:
+          for region, page, domain in [('11110',1,'https://apt-sunho.onrender.com'),('11110',1,'apt-sunho.onrender.com'),('11110',1,None)]:
               print('region='+region+' page='+str(page),flush=True)
-              params={'key':key,'domain':'apt-sunho.onrender.com','ldCode':region,'format':'json','numOfRows':100,'pageNo':page}
+              params={'key':key,'ldCode':region,'format':'json','numOfRows':100,'pageNo':page}
+              if domain: params['domain']=domain
               url='https://api.vworld.kr/ned/data/getEBOfficeInfo?'+urllib.parse.urlencode(params)
               try:
-                  with urllib.request.urlopen(url,timeout=35) as response:
+                  req=urllib.request.Request(url,headers={'User-Agent':'apt-sunho/1.0','Referer':'https://apt-sunho.onrender.com/'})
+                  with urllib.request.urlopen(req,timeout=35) as response:
                       raw=response.read()
                   data=json.loads(raw)
                   describe(data)
                   if isinstance(data,dict):
                       print('top-level keys='+str(list(data)))
+              except urllib.error.HTTPError as exc:
+                  print('HTTP status='+str(exc.code))
+                  body=exc.read(8192).decode('utf-8','replace').replace(key,'[redacted]')
+                  try: describe(json.loads(body))
+                  except ValueError:
+                      import re
+                      for phrase in ('Forbidden','Access Denied','Unauthorized','Invalid','인증키','도메인','허용','차단','Bad Request','Not Found','Internal Server Error','proxy','Gateway'):
+                          if phrase.lower() in body.lower(): print('error marker='+phrase)
+                      print('content-type='+str(exc.headers.get('Content-Type')))
               except Exception as exc:
                   print('request failed: '+type(exc).__name__)
           PY
