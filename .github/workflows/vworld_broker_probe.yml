@@ -1,0 +1,54 @@
+name: 브이월드 API 연결 점검
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vworld_broker_probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 응답 구조 검증 (인증키 및 개인정보 출력 금지)
+        env:
+          VWORLD_API_KEY: ${{ secrets.VWORLD_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.parse, urllib.error
+          key = os.environ.get('VWORLD_API_KEY','').strip()
+          if not key:
+              raise SystemExit('VWORLD_API_KEY missing')
+          def describe(obj, depth=0):
+              if depth > 5:
+                  return
+              if isinstance(obj, dict):
+                  for k,v in obj.items():
+                      if isinstance(v, (dict,list)):
+                          print('  '*depth+str(k)+': '+type(v).__name__)
+                          describe(v,depth+1)
+                      elif k.lower() in {'totalcount','totalpages','pageno','numofrows','resultcode','status','code','resultmsg','errorcode'}:
+                          print('  '*depth+str(k)+': '+str(v).replace(key,'[redacted]')[:100])
+                      else:
+                          print('  '*depth+str(k)+': '+type(v).__name__)
+              elif isinstance(obj,list):
+                  print('  '*depth+'list length='+str(len(obj)))
+                  if obj: describe(obj[0],depth+1)
+          for region, page in [('11110',1),('41',1),('41',2)]:
+              print('region='+region+' page='+str(page),flush=True)
+              params={'key':key,'domain':'apt-sunho.onrender.com','ldCode':region,'format':'json','numOfRows':100,'pageNo':page}
+              url='https://api.vworld.kr/ned/data/getEBOfficeInfo?'+urllib.parse.urlencode(params)
+              try:
+                  with urllib.request.urlopen(url,timeout=35) as response:
+                      raw=response.read()
+                  data=json.loads(raw)
+                  describe(data)
+                  if isinstance(data,dict):
+                      print('top-level keys='+str(list(data)))
+              except Exception as exc:
+                  print('request failed: '+type(exc).__name__)
+          PY
