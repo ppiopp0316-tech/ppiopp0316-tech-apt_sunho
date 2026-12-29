@@ -15,6 +15,10 @@ APT_MOVEIN_START = '2024-01'
 APT_FIRST_YEAR = int(APT_MOVEIN_START[:4])
 SUPPLEMENT_PATH = BASE_DIR / 'supplemental_verified.csv'
 BROKER_LOCAL_PATH = BASE_DIR / 'broker_offices.csv.gz'
+BROKER_VWORLD_PATH = BASE_DIR / 'broker_vworld.csv.gz'
+BROKER_VWORLD_META = BASE_DIR / 'broker_vworld_meta.json'
+BROKER_BASE_SOURCE = '공공데이터포털 공식 자료 · 자동 갱신본'
+BROKER_VWORLD_SOURCE = '국토교통부 브이월드 · 전국 영업중 사무소'
 KIC_PATH = BASE_DIR / 'knowledge_industry_centers.csv'
 KIC_CANDIDATE_PATH = BASE_DIR / 'knowledge_industry_candidates.csv'
 KIC_REGISTRY_PATH = BASE_DIR / 'knowledge_industry_factoryon.csv.gz'
@@ -1000,9 +1004,23 @@ def load_broker_source(uploaded=None):
     if url:
         raw = fetch_broker_url(url)
         return normalize_broker_df(raw), 'BROKER_DATA_URL 자동연계'
+    # Separate, validated snapshot. Never replace the standard source on API failure.
+    if BROKER_VWORLD_PATH.exists() and BROKER_VWORLD_META.exists():
+        try:
+            vmeta = json.loads(BROKER_VWORLD_META.read_text(encoding='utf-8'))
+            bpath = BASE_DIR / 'broker_source_meta.json'
+            bmeta = json.loads(bpath.read_text(encoding='utf-8')) if bpath.exists() else {}
+            vdate = vmeta.get('latest_registration_date') or ''
+            bdate = bmeta.get('latest_registration_date') or ''
+            if vdate and vdate >= bdate and len(vmeta.get('region_counts', {})) == 17:
+                df = load_local_broker_file(str(BROKER_VWORLD_PATH), BROKER_VWORLD_PATH.stat().st_mtime_ns)
+                if len(df) >= 50000:
+                    return df, BROKER_VWORLD_SOURCE
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
     if BROKER_LOCAL_PATH.exists():
         df = load_local_broker_file(str(BROKER_LOCAL_PATH), BROKER_LOCAL_PATH.stat().st_mtime_ns)
-        return df, '공공데이터포털 공식 자료 · 자동 갱신본'
+        return df, BROKER_BASE_SOURCE
     return pd.DataFrame(), '연결 대기'
 
 
@@ -1066,10 +1084,13 @@ def broker_building_labels(details):
 def render_broker_notes(source_name, show_meta, df=None, valid_dates=0, latest_data_date=''):
     st.divider()
     st.caption(f'📡 데이터 연결: {source_name}')
-    meta_path = BASE_DIR / 'broker_source_meta.json'
-    if meta_path.exists() and show_meta:
+    meta_path = BROKER_VWORLD_META if source_name == BROKER_VWORLD_SOURCE else BASE_DIR / 'broker_source_meta.json'
+    if meta_path.exists() and show_meta and source_name in (BROKER_BASE_SOURCE, BROKER_VWORLD_SOURCE):
         meta = json.loads(meta_path.read_text(encoding='utf-8'))
-        st.caption(f"공식 포털 다운로드 한도에 따라 {meta['raw_rows']:,}건을 수집한 자료입니다. 전국 전체를 포함하지 않으며, 등록·폐업 변동의 실시간 자료가 아닙니다.")
+        if source_name == BROKER_VWORLD_SOURCE:
+            st.caption(f"브이월드 17개 시도 영업중 사무소 {meta['raw_rows']:,}건 · 지자체 자료 반영에 시차가 있을 수 있습니다.")
+        else:
+            st.caption(f"공공데이터포털 수집 자료 {meta['raw_rows']:,}건 · 등록·폐업 변동의 실시간 자료가 아닙니다.")
         st.caption('수집일: ' + meta['retrieved_at'] + ' · 출처: ' + meta['url'])
     st.caption('개설등록일은 행정상 등록일이며 실제 영업 시작일과 다를 수 있습니다. 전화번호 누락은 미확인으로 표시합니다.')
     st.caption('공식 개설등록일 기준 · 같은 주소지 또는 행정구역 내 신규 중개사무소 2곳 이상 전체 조회')
@@ -1118,9 +1139,10 @@ def render_broker_db():
     latest_registered = df.loc[df['개설등록일자_dt'].le(today_date), '개설등록일자_dt'].max()
     latest_registered_text = latest_registered.strftime('%Y-%m-%d') if pd.notna(latest_registered) else '미확인'
     collected = '미확인'
-    if uploaded is None and source_name == '공공데이터포털 공식 자료 · 자동 갱신본':
+    if uploaded is None and source_name in (BROKER_BASE_SOURCE, BROKER_VWORLD_SOURCE):
         try:
-            raw_meta = json.loads((BASE_DIR / 'broker_source_meta.json').read_text(encoding='utf-8'))
+            raw_meta_path = BROKER_VWORLD_META if source_name == BROKER_VWORLD_SOURCE else BASE_DIR / 'broker_source_meta.json'
+            raw_meta = json.loads(raw_meta_path.read_text(encoding='utf-8'))
             collected = pd.Timestamp(raw_meta['retrieved_at']).tz_convert('Asia/Seoul').strftime('%Y-%m-%d %H:%M')
         except (OSError, ValueError, KeyError, TypeError):
             pass
