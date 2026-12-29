@@ -243,7 +243,14 @@ export function naverUrl(r) {
   if (key === "평촌엘프라우드") return "https://fin.land.naver.com/complexes/144023";
   if (key === "영종오션파크모아엘가그랑데") return "https://new.land.naver.com/complexes/154081";
   if (["운정신도시제일풍경채그랑퍼스트", "별하람마을1단지제일풍경채그랑퍼스트"].includes(key) && clean(r["시군구"]).includes("파주")) return "https://fin.land.naver.com/complexes/136423";
-  return "https://map.naver.com/p/search/" + encodeURIComponent([...new Set([r["시도"], r["시군구"], name].map(clean).filter(Boolean))].join(" "));
+  // Strip public-notice block codes only from the search keyword.
+  const block = /(?<![A-Za-z0-9])(?:[A-Za-z]{1,3}\s*[-–]?\s*)?\d+(?:\s*[-–]\s*\d+)*[A-Za-z]?\s*(?:블록|블럭|block|bl)(?![A-Za-z0-9])|(?<![A-Za-z0-9])[A-Za-z]\s*(?:블록|블럭|block)(?![A-Za-z0-9])/gi;
+  const keyword = name.replace(new RegExp("[\\(\\[]\\s*(?:" + block.source + ")\\s*[\\)\\]]", "gi"), " ").replace(block, " ").replace(/\s+/g, " ").trim();
+  const sido = clean(r["시도"]), sigungu = clean(r["시군구"]);
+  const city = sigungu.endsWith("시") && !sigungu.includes(" ") ? sigungu.slice(0, -1) : "";
+  const query = city && city !== "광주" && (keyword === city || keyword.startsWith(city + " "))
+    ? keyword : [...new Set([sido, sigungu, keyword].filter(Boolean))].join(" ");
+  return "https://map.naver.com/p/search/" + encodeURIComponent(query);
 }
 export function csvText(rows, columns) {
   const cell = (v) => {

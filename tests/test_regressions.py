@@ -90,6 +90,15 @@ class RegressionTests(unittest.TestCase):
         self.assertNotEqual(naver_search_url('같은 이름', '경기도', '파주시'),
                             naver_search_url('같은 이름', '강원특별자치도', '영월군'))
 
+    def test_search_removes_block_codes_but_keeps_apartment_names(self):
+        for block in ('C-1블록', 'A-5블록', '5BL', 'A10BL', '2블록', '(A-1 블럭)', '[B2 BL]', 'C - 1 block'):
+            with self.subTest(block=block):
+                url = naver_search_url(f'화성 봉담2지구 {block} 중흥S-클래스', '경기도', '화성시')
+                self.assertEqual(unquote(urlparse(url).path), '/p/search/화성 봉담2지구 중흥S-클래스')
+        self.assertEqual(unquote(urlparse(naver_search_url('청주 가경 아이파크 6단지 2차', '충청북도', '청주시')).path),
+                         '/p/search/청주 가경 아이파크 6단지 2차')
+        self.assertIn('경기도 광주시', unquote(naver_search_url('광주 센트럴', '경기도', '광주시')))
+
     def test_publisher_merges_instead_of_deleting_existing(self):
         with tempfile.TemporaryDirectory() as directory:
             target, reviewed = Path(directory) / 'target.csv', Path(directory) / 'reviewed.csv'

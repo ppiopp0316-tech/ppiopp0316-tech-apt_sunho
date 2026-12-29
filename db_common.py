@@ -112,7 +112,20 @@ def naver_search_url(name, sido='', sigungu=''):
     def clean(value):
         s = str(value if value is not None else '').strip()
         return '' if s.lower() in ('nan', 'none', '<na>', 'nat', '-') else s
-    query = ' '.join(dict.fromkeys(filter(None, (clean(sido), clean(sigungu), clean(name)))))
+    name, sido, sigungu = clean(name), clean(sido), clean(sigungu)
+    # Remove public-notice parcel/block codes only from the search term.
+    # Keep district numbers, real apartment phases and complex numbers.
+    block = r'(?<![A-Za-z0-9])(?:[A-Za-z]{1,3}\s*[-–]?\s*)?\d+(?:\s*[-–]\s*\d+)*[A-Za-z]?\s*(?:블록|블럭|block|bl)(?![A-Za-z0-9])|(?<![A-Za-z0-9])[A-Za-z]\s*(?:블록|블럭|block)(?![A-Za-z0-9])'
+    name = re.sub(r'[\(\[]\s*(?:' + block + r')\s*[\)\]]', ' ', name, flags=re.I)
+    name = re.sub(block, ' ', name, flags=re.I)
+    name = re.sub(r'\s+', ' ', name).strip()
+    # When a unique city name already starts the apartment name, avoid
+    # repeating the location (e.g. 화성시 화성 봉담2지구).
+    city = sigungu[:-1] if sigungu.endswith('시') and ' ' not in sigungu else ''
+    if city and city != '광주' and re.match(re.escape(city) + r'(?=\s|$)', name):
+        query = name
+    else:
+        query = ' '.join(dict.fromkeys(filter(None, (sido, sigungu, name))))
     return 'https://map.naver.com/p/search/' + quote(query, safe='')
 
 

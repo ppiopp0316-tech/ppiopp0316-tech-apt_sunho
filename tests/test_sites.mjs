@@ -79,6 +79,14 @@ test("Naver query safely encodes apartment name", () => {
   assert.equal(naverUrl({ 단지명: "푸르지오라디우스파크" }), "https://pre.land.naver.com/complexes/6011133/9012718");
   assert.equal(u.hash, "");
 });
+test("Apartment links omit notice block codes, preserving phase and district", () => {
+  for (const block of ["C-1블록", "A-5블록", "5BL", "A10BL", "2블록", "(A-1 블럭)", "[B2 BL]", "C - 1 block"]) {
+    const u = new URL(naverUrl({단지명: "화성 봉담2지구 " + block + " 중흥S-클래스", 시도: "경기도", 시군구: "화성시"}));
+    assert.equal(decodeURIComponent(u.pathname), "/p/search/화성 봉담2지구 중흥S-클래스");
+  }
+  assert.equal(decodeURIComponent(new URL(naverUrl({단지명: "청주 가경 아이파크 6단지 2차", 시도: "충청북도", 시군구: "청주시"})).pathname), "/p/search/청주 가경 아이파크 6단지 2차");
+  assert.ok(decodeURIComponent(naverUrl({단지명: "광주 센트럴", 시도: "경기도", 시군구: "광주시"})).includes("경기도 광주시"));
+});
 test("Untrusted data stays text and unsafe links are rejected", () => {
   assert.equal(safeUrl("javascript:alert(1)"), "");
   assert.equal(safeUrl("data:text/html,hi"), "");
