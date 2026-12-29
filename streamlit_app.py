@@ -1,7 +1,7 @@
 import io, re, json, os, html
 from datetime import date, timedelta
 from pathlib import Path
-from urllib.parse import unquote, quote
+from urllib.parse import unquote, quote, urlsplit
 import pandas as pd
 import requests
 import streamlit as st
@@ -267,6 +267,7 @@ def configure_page():
 
     .apt-card,.broker-card{background:#15181d;border:1px solid #252525;border-radius:9px;padding:17px 18px;margin-bottom:10px;}
     .movein{font-size:.9rem;font-weight:700;color:#dadada;}
+    .apt-naver-link{display:inline-block;margin-top:10px;padding:7px 12px;border:1px solid #41577b;border-radius:8px;color:#b8d0ff!important;text-decoration:none;font-weight:600;}
     .apt-name,.broker-name{font-size:1.06rem;font-weight:800;margin:6px 0 9px;}
     .apt-name a,.broker-name a{color:#fff!important;text-decoration:none;border-bottom:1px solid #4b4b4b;}
     .meta{font-size:.91rem;line-height:1.68;color:#999;}
@@ -533,6 +534,13 @@ def clean_apt_name(v):
     return re.sub(r'\s+', ' ', s).strip(' -_/') or original
 
 
+NAVER_DETAIL_OVERRIDES = {
+    # 네이버 분양·입주예정 검색 결과에서 확인한 실제 단지 상세 주소.
+    '평촌엘프라우드': 'https://fin.land.naver.com/complexes/144023',
+    '푸르지오라디우스파크': 'https://pre.land.naver.com/complexes/6011133/9012718',
+    '장위푸르지오라디우스파크': 'https://pre.land.naver.com/complexes/6011133/9012718',
+}
+
 NAVER_MAP_OVERRIDES = {
     # 단지별로 확인된 지도 위치, 거래유형, 중개사 표시 설정 등을 그대로 유지한다.
     '강릉자이파인베뉴': 'https://fin.land.naver.com/map?layer=NobwRAlgJmBcYGMD2BbADgGwKYA8D6UWALgIYQZgA0YaJATiSgM5zjLrY4CSMsAjAGYAHAHYhQgL7UmWeggAWABXqMWscKQBGcMEQYA7JiQREISfWAkSAukA&tradeTypes=A1&realEstateTypes=A05-A06-A07-C02-C03-E03-D02-A01&center=3AzQGQ-2ATv7c&zoom=17.010685565515594&showRealtors=true',
@@ -555,6 +563,10 @@ def naver_apt_url(row):
     name = clean_apt_name(row.get('단지명', ''))
     key = nname(name)
 
+    detail_url = NAVER_DETAIL_OVERRIDES.get(key, '')
+    if detail_url:
+        return detail_url
+
     map_url = NAVER_MAP_OVERRIDES.get(key, '')
     if map_url:
         return map_url
@@ -564,8 +576,18 @@ def naver_apt_url(row):
         return f'https://new.land.naver.com/complexes/{complex_no}'
 
     saved_url = str(row.get('_naver_url', '') or '').strip()
-    if saved_url:
-        return saved_url
+    # 오래된 검색 URL과 NaN/빈값은 재사용하지 않는다. 검증된 단지·지도
+    # 상세 링크만 보존하여 저장된 스냅샷도 항상 현재 검색 주소로 갱신한다.
+    try:
+        parsed = urlsplit(saved_url)
+        if parsed.scheme == 'https' and (
+            (parsed.hostname in ('fin.land.naver.com', 'new.land.naver.com', 'pre.land.naver.com')
+             and parsed.path.startswith('/complexes/'))
+            or (parsed.hostname == 'fin.land.naver.com' and parsed.path == '/map' and 'center=' in parsed.query)
+        ):
+            return saved_url
+    except ValueError:
+        pass
 
     return naver_search_url(name, row.get('시도', ''), row.get('시군구', ''))
 
@@ -734,7 +756,8 @@ def render_apartment_db():
             st.markdown(
                 f"<div class='apt-card'><div class='movein'>{number:,}번 · 📅 {r['입주예정월']} 입주예정</div>"
                 f"<div class='apt-name'><a href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
-                f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div></div>",
+                f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div>"
+                f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>네이버 부동산 ↗</a></div>",
                 unsafe_allow_html=True
             )
             if r.get('원문'):
@@ -1364,7 +1387,7 @@ def render_home_apartment_list(df, today, until, incomplete):
             name = html.escape(str(row['단지명']))
             region = html.escape(str(row['시도']) + ' ' + str(row['시군구']))
             month = html.escape(str(row['입주예정월']))
-            cards.append(f'<article><div class="apt-name">{i}. {name}</div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">지도 보기 ↗</a></article>')
+            cards.append(f'<article><div class="apt-name">{i}. <a href="{url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">네이버 부동산 ↗</a></article>')
             rows.append(f'<tr><td>{i}</td><td><a href="{url}" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td></tr>')
         st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #2c3038;border-radius:12px;padding:10px;background:#15191f"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
         st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)

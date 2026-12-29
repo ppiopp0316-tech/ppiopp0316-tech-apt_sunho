@@ -73,7 +73,10 @@ test("Five apartment filters combine and support literal keywords", () => {
 });
 test("Naver query safely encodes apartment name", () => {
   const u = new URL(naverUrl({ 단지명: "A & B", 시도: "경기도" }));
-  assert.equal(u.searchParams.get("query"), "경기도 A & B");
+  assert.equal(u.hostname, "fin.land.naver.com");
+  assert.equal(u.pathname, "/search");
+  assert.equal(u.searchParams.get("query"), "A & B");
+  assert.equal(naverUrl({ 단지명: "푸르지오라디우스파크" }), "https://pre.land.naver.com/complexes/6011133/9012718");
   assert.equal(u.hash, "");
 });
 test("Untrusted data stays text and unsafe links are rejected", () => {

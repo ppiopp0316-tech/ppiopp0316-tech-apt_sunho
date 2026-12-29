@@ -83,7 +83,10 @@ class RegressionTests(unittest.TestCase):
     def test_search_is_query_not_fragment(self):
         url = urlparse(naver_search_url('테스트 & 단지', '경기도', '안양시'))
         self.assertEqual(url.fragment, '')
-        self.assertEqual(parse_qs(url.query)['query'], ['경기도 안양시 테스트 & 단지'])
+        self.assertEqual(url.netloc, 'fin.land.naver.com')
+        self.assertEqual(url.path, '/search')
+        self.assertEqual(parse_qs(url.query)['query'], ['테스트 & 단지'])
+        self.assertEqual(parse_qs(urlparse(naver_search_url('', '경기도', '안양시')).query)['query'], ['경기도 안양시'])
 
     def test_publisher_merges_instead_of_deleting_existing(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -236,12 +236,13 @@ export function brokerStats(rows, days, min, today = seoulToday()) {
     );
 }
 export function naverUrl(r) {
-  return (
-    "https://land.naver.com/search/complex.nhn?query=" +
-    encodeURIComponent(
-      [r["시도"], r["시군구"], r["단지명"]].filter(Boolean).join(" "),
-    )
-  );
+  const clean = (v) => { const s = String(v ?? "").trim(); return /^(nan|none|<na>)$/i.test(s) ? "" : s; };
+  const name = clean(r["단지명"]);
+  const key = name.replace(/\s/g, "");
+  if (["푸르지오라디우스파크", "장위푸르지오라디우스파크"].includes(key)) return "https://pre.land.naver.com/complexes/6011133/9012718";
+  if (key === "평촌엘프라우드") return "https://fin.land.naver.com/complexes/144023";
+  if (key === "영종오션파크모아엘가그랑데") return "https://new.land.naver.com/complexes/154081";
+  return "https://fin.land.naver.com/search?query=" + encodeURIComponent(name || [r["시도"], r["시군구"]].map(clean).filter(Boolean).join(" "));
 }
 export function csvText(rows, columns) {
   const cell = (v) => {

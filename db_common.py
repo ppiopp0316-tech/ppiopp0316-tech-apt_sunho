@@ -106,8 +106,13 @@ def filter_apartments(frame, sido='전체', year='전체', month='전체', minim
 
 
 def naver_search_url(name, sido='', sigungu=''):
-    query = ' '.join(x for x in (sido, sigungu, name) if str(x).strip())
-    return 'https://land.naver.com/search/complex.nhn?query=' + quote(query, safe='')
+    # 네이버페이 부동산의 현재 검색 경로. 정확한 단지명으로 검색하고,
+    # 이름이 없는 공급계획만 지역명으로 대체한다.
+    def clean(value):
+        s = str(value if value is not None else '').strip()
+        return '' if s.lower() in ('nan', 'none', '<na>') else s
+    query = clean(name) or ' '.join(filter(None, (clean(sido), clean(sigungu))))
+    return 'https://fin.land.naver.com/search?query=' + quote(query, safe='')
 
 
 # Match explicit road/lot numbers and office-unit notation. Never group an
