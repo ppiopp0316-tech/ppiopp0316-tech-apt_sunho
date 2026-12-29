@@ -10,7 +10,7 @@ streamlit_app.py 의 render_apartment_db() 안에서 사용합니다.
 CSS는 이 섹션들 안에서만 적용되고, 기존 화면에는 영향을 주지 않습니다.
 """
 import html
-from db_common import naver_broker_search_url, naver_link_label
+from db_common import naver_search_url, naver_broker_search_url, naver_link_label
 
 import altair as alt
 import pandas as pd
@@ -25,7 +25,8 @@ COLS = {
     "units": "세대수",
     "builder": "시공사",
     "source": "출처",       # 청약홈 / LH청약플러스 / 공식 보완DB
-    "naver": "_naver_url",  # 단지명 클릭 시 열 네이버 부동산 주소 (없으면 링크 없음)
+    "naver_name": "_naver_name_url",
+    "naver_broker": "_naver_broker_url",
     "origin": "원문",        # 공식 원문 주소
 }
 
@@ -133,7 +134,8 @@ def _prepare(df: pd.DataFrame) -> pd.DataFrame:
     ).fillna(0).astype(int)
     out["builder"] = _get(df, "builder").astype(str)
     out["source"] = _get(df, "source").astype(str)
-    out["naver"] = _get(df, "naver").astype(str)
+    out["naver_name"] = _get(df, "naver_name").astype(str)
+    out["naver_broker"] = _get(df, "naver_broker").astype(str)
     out["origin"] = _get(df, "origin").astype(str)
     return out.dropna(subset=["month"])
 
@@ -405,11 +407,13 @@ def render_table(df: pd.DataFrame, context=()):
         for number, row in enumerate(view.itertuples(index=False), start=start + 1):
             bg, fg = SOURCE_TAGS.get(row.source, TAG_DEFAULT)
             region = f"{row.sido} {row.sigungu}".strip()
-            raw_url = row.naver or naver_broker_search_url(row.name, row.sido, row.sigungu)
-            naver = _safe_url(raw_url)
+            name_url = _safe_url(row.naver_name or naver_search_url(row.name, row.sido, row.sigungu))
+            raw_url = row.naver_broker or naver_broker_search_url(row.name, row.sido, row.sigungu)
+            broker_url = _safe_url(raw_url)
             link_label = naver_link_label(raw_url)
-            name = (f'<a href="{naver}" target="_blank" rel="noopener noreferrer" '
-                    f'title="{link_label}">{_esc(row.name)} ↗</a>') if naver else _esc(row.name)
+            name = (f'<a href="{name_url}" target="_blank" rel="noopener noreferrer" '
+                    f'title="아파트 단지 검색">{_esc(row.name)} ↗</a>') if name_url else _esc(row.name)
+            broker_link = (f'<a href="{broker_url}" target="_blank" rel="noopener noreferrer" title="{link_label}">중개 ↗</a>') if broker_url else ""
             origin = _safe_url(row.origin)
             origin_link = f'<a href="{origin}" target="_blank" rel="noopener noreferrer">공식 원문</a>' if origin else ""
             tag = f'<span class="apt-tag" style="background:{bg};color:{fg}">{_esc(row.source)}</span>' if row.source else ""
@@ -422,13 +426,14 @@ def render_table(df: pd.DataFrame, context=()):
                 f'<td class="num apt-mono">{row.units:,}</td>'
                 f'<td class="sub">{_esc(row.builder)}</td>'
                 f"<td>{tag}</td>"
+                f'<td class="link">{broker_link}</td>'
                 f'<td class="link">{origin_link}</td>'
                 "</tr>"
             )
         st.markdown(
             '<div class="apt-scroll"><table class="apt-table"><thead><tr>'
             '<th class="num">번호</th><th>입주예정월</th><th>지역</th><th>단지명</th>'
-            '<th class="num">세대수</th><th>시공사</th><th>출처</th><th>원문</th>'
+            '<th class="num">세대수</th><th>시공사</th><th>출처</th><th>중개</th><th>원문</th>'
             f"</tr></thead><tbody>{''.join(body)}</tbody></table></div>",
             unsafe_allow_html=True,
         )

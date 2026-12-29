@@ -115,6 +115,13 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(naver_broker_map_url(0, 0), '')
         self.assertTrue(unquote(naver_broker_search_url('화성 봉담2지구 C-1블록 중흥S-클래스', '경기도', '화성시')).endswith('화성 봉담2지구 중흥S-클래스 부동산'))
 
+    def test_apartment_name_link_does_not_search_brokers(self):
+        name = '이천 진암지구 우방 아이유쉘 메가하이브'
+        self.assertEqual(unquote(urlparse(naver_search_url(name, '경기도', '이천시')).path),
+                         '/p/search/이천 우방 아이유쉘 메가하이브')
+        self.assertEqual(unquote(urlparse(naver_broker_search_url(name, '경기도', '이천시')).path),
+                         '/p/search/이천 우방 아이유쉘 메가하이브 부동산')
+
     def test_publisher_merges_instead_of_deleting_existing(self):
         with tempfile.TemporaryDirectory() as directory:
             target, reviewed = Path(directory) / 'target.csv', Path(directory) / 'reviewed.csv'

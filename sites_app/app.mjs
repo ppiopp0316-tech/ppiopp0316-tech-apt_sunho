@@ -14,6 +14,7 @@ import {
   recentRows,
   brokerStats,
   naverUrl,
+  naverBrokerUrl,
   csvText,
   validateKic,
 } from "./logic.mjs";
@@ -273,7 +274,7 @@ function stats() {
 }
 function notices() {
   if (page === "apartments")
-    return `<div class="notice"><span>ⓘ</span><div><b>공식 출처를 함께 확인하세요.</b> 입주예정월은 사업 일정에 따라 달라질 수 있습니다. 단지명을 누르면 네이버 부동산 중개 지도 또는 주변 중개업소 검색으로 연결됩니다.<small>자료 생성 ${esc(meta.builtAt?.slice(0, 16).replace("T", " "))} · ${esc((meta.warnings || []).join(" / "))} 현재 화면은 저장된 자료를 조회합니다.</small></div></div>`;
+    return `<div class="notice"><span>ⓘ</span><div><b>공식 출처를 함께 확인하세요.</b> 입주예정월은 사업 일정에 따라 달라질 수 있습니다. 단지명은 아파트 검색, 중개 링크는 주변 중개업소로 연결됩니다.<small>자료 생성 ${esc(meta.builtAt?.slice(0, 16).replace("T", " "))} · ${esc((meta.warnings || []).join(" / "))} 현재 화면은 저장된 자료를 조회합니다.</small></div></div>`;
   if (page === "kic")
     return `<div class="notice warn"><span>ⓘ</span><div><b>조회 기간 ${seoulToday()} ~ ${addMonths(seoulToday(), 12)}</b><br>전국 17개 시도 조회를 지원하며, 현재 등록 ${fmt(data.kic.length)}건입니다. 전국 수집 완료를 의미하지 않습니다. 준공예정일과 입주시작일을 별도로 표시합니다.<small>일자가 없는 날짜는 월 단위 일정입니다. 일정 미확인 후보는 조회 범위를 바꾸면 볼 수 있습니다.</small></div></div>`;
   if (page === "brokers")
@@ -314,6 +315,7 @@ function columns() {
       "세대수",
       "시공사",
       "출처",
+      "중개",
       "원문",
     ];
   if (page === "kic")
@@ -341,6 +343,7 @@ function columns() {
 function displayCell(r, c) {
   const v = r[c];
   if (c === "단지명") return link(naverUrl(r), v, "name");
+  if (c === "중개") return link(naverBrokerUrl(r), "중개 ↗", "source-link");
   if (["센터명", "중개사무소명"].includes(c))
     return `<b class="name">${esc(v)}</b>`;
   if (["원문", "출처URL"].includes(c))
@@ -366,7 +369,7 @@ function card(r, i) {
     top = badge(r["입주예정월"] + " 입주예정") + badge(r["출처"], "green");
     name = link(naverUrl(r), r["단지명"]);
     body = `<p>${esc(r["시도"])} ${esc(r["시군구"])}</p><dl><dt>세대수</dt><dd>${fmt(r["세대수"])}세대</dd><dt>시공사</dt><dd>${esc(r["시공사"] || "미확인")}</dd><dt>주소</dt><dd>${esc(r["주소"] || "미확인")}</dd></dl>`;
-    bottom = link(r["원문"], "공식 원문");
+    bottom = link(naverBrokerUrl(r), "중개 ↗") + " · " + link(r["원문"], "공식 원문");
   } else if (page === "kic") {
     top = badge(r["구분"], r["구분"] === "입주 예정" ? "green" : "amber");
     name = esc(r["센터명"]);

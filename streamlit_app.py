@@ -8,7 +8,7 @@ import streamlit as st
 from kic_sources import (EXTRA, BASIS, registry_frame, merge_registry, lookup_factory, lookup_permit, APIError)
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts, render_kic_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
-                       filter_apartments, naver_broker_search_url, naver_link_label, build_broker_coordinate_index, exact_broker_map_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
+                       filter_apartments, naver_search_url, naver_broker_search_url, naver_link_label, build_broker_coordinate_index, exact_broker_map_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
 
 BASE_DIR = Path(__file__).parent
 APT_MOVEIN_START = '2024-01'
@@ -633,6 +633,10 @@ def apartment_address_broker_url(address):
         return ''
 
 
+def naver_apt_name_url(row):
+    return naver_search_url(clean_apt_name(row.get('단지명', '')), row.get('시도', ''), row.get('시군구', ''))
+
+
 def naver_apt_url(row):
     """렌더링 중 외부 네이버 API 호출 없이 즉시 링크를 만든다.
 
@@ -816,7 +820,7 @@ def render_apartment_db():
         kw = st.text_input('단지명/주소/시공사 검색', key='apt_kw')
     f = filter_apartments(df, sido, year, month, minhh, kw)
     st.subheader(f'검색 결과 · {len(f):,}개 단지')
-    st.caption('확인된 단지번호·동일주소 좌표는 네이버 부동산 중개 지도, 위치 미확인 단지는 주변 중개업소 검색으로 연결됩니다.')
+    st.caption('단지명은 아파트 검색, 중개업소 버튼은 네이버 부동산 중개 지도 또는 주변 중개업소 검색으로 연결됩니다.')
     if f.empty and year != '전체' and int(year) < date.today().year:
         st.info('해당 검색 조건에서 확인된 과거 입주 자료가 없습니다. 공식 데이터 갱신 또는 검색 조건 변경 후 다시 확인해 주세요.')
     render_charts(f)
@@ -827,11 +831,12 @@ def render_apartment_db():
         if f.empty:
             st.info('조건에 맞는 단지가 없습니다.')
         for number, (_, r) in enumerate(f.iloc[start:end].iterrows(), start=start + 1):
+            name_url = naver_apt_name_url(r)
             naver_url = naver_apt_url(r)
             link_label = naver_link_label(naver_url)
             st.markdown(
                 f"<div class='apt-card'><div class='movein'>{number:,}번 · 📅 {r['입주예정월']} 입주예정</div>"
-                f"<div class='apt-name'><a href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
+                f"<div class='apt-name'><a href='{html.escape(name_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
                 f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div>"
                 f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{link_label} ↗</a></div>",
                 unsafe_allow_html=True
@@ -847,7 +852,8 @@ def render_apartment_db():
     else:
         table_f = f.copy()
         if not table_f.empty:
-            table_f['_naver_url'] = table_f.apply(naver_apt_url, axis=1)
+            table_f['_naver_name_url'] = table_f.apply(naver_apt_name_url, axis=1)
+            table_f['_naver_broker_url'] = table_f.apply(naver_apt_url, axis=1)
         render_table(table_f, context=page_context)
     if st.button('⬇️ Excel 다운로드 준비', key='apt_prepare_excel'):
         st.session_state['apt_excel_ready'] = True
@@ -1462,12 +1468,13 @@ def render_home_apartment_list(df, today, until, incomplete):
             raw_url = naver_apt_url(row)
             link_label = naver_link_label(raw_url)
             url = html.escape(raw_url, quote=True)
+            name_url = html.escape(naver_apt_name_url(row), quote=True)
             name = html.escape(str(row['단지명']))
             region = html.escape(str(row['시도']) + ' ' + str(row['시군구']))
             month = html.escape(str(row['입주예정월']))
-            cards.append(f'<article><div class="apt-name">{i}. <a href="{url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a></article>')
-            rows.append(f'<tr><td>{i}</td><td><a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td></tr>')
-        st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #2c3038;border-radius:12px;padding:10px;background:#15191f"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
+            cards.append(f'<article><div class="apt-name">{i}. <a href="{name_url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a></article>')
+            rows.append(f'<tr><td>{i}</td><td><a href="{name_url}" title="아파트 단지 검색" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td><a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">중개 ↗</a></td></tr>')
+        st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #2c3038;border-radius:12px;padding:10px;background:#15191f"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th><th>중개</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
         st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
     st.caption(f'{today} ~ {until} · 월 단위 자료는 해당 기간과 겹치는 입주예정월을 포함합니다.' + (' · 일부 출처 연결 실패: 확보 자료 기준' if incomplete else ' · 확보 자료 기준'))
 

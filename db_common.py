@@ -118,6 +118,8 @@ def naver_search_url(name, sido='', sigungu=''):
     block = r'(?<![A-Za-z0-9])(?:[A-Za-z]{1,3}\s*[-–]?\s*)?\d+(?:\s*[-–]\s*\d+)*[A-Za-z]?\s*(?:블록|블럭|block|bl)(?![A-Za-z0-9])|(?<![A-Za-z0-9])[A-Za-z]\s*(?:블록|블럭|block)(?![A-Za-z0-9])'
     name = re.sub(r'[\(\[]\s*(?:' + block + r')\s*[\)\]]', ' ', name, flags=re.I)
     name = re.sub(block, ' ', name, flags=re.I)
+    # Confirmed display/search alias; do not remove every 지구 (some names need it).
+    name = re.sub(r'^이천(?:시)?\s*진암지구\s*(?=우방\s*아이유쉘\s*메가하이브)', '이천 ', name)
     name = re.sub(r'\s+', ' ', name).strip()
     # When a unique city name already starts the apartment name, avoid
     # repeating the location (e.g. 화성시 화성 봉담2지구).

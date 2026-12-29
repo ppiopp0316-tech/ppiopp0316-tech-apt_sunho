@@ -238,19 +238,24 @@ export function brokerStats(rows, days, min, today = seoulToday()) {
 export function naverUrl(r) {
   const clean = (v) => { const s = String(v ?? "").trim(); return /^(nan|none|<na>)$/i.test(s) ? "" : s; };
   const name = clean(r["단지명"]);
+  // Strip public-notice block codes only from the search keyword.
+  const block = /(?<![A-Za-z0-9])(?:[A-Za-z]{1,3}\s*[-–]?\s*)?\d+(?:\s*[-–]\s*\d+)*[A-Za-z]?\s*(?:블록|블럭|block|bl)(?![A-Za-z0-9])|(?<![A-Za-z0-9])[A-Za-z]\s*(?:블록|블럭|block)(?![A-Za-z0-9])/gi;
+  const keyword = name.replace(new RegExp("[\\(\\[]\\s*(?:" + block.source + ")\\s*[\\)\\]]", "gi"), " ").replace(block, " ").replace(/^이천(?:시)?\s*진암지구\s*(?=우방\s*아이유쉘\s*메가하이브)/, "이천 ").replace(/\s+/g, " ").trim();
+  const sido = clean(r["시도"]), sigungu = clean(r["시군구"]);
+  const city = sigungu.endsWith("시") && !sigungu.includes(" ") ? sigungu.slice(0, -1) : "";
+  const query = city && city !== "광주" && (keyword === city || keyword.startsWith(city + " "))
+    ? keyword : [...new Set([sido, sigungu, keyword].filter(Boolean))].join(" ");
+  return "https://map.naver.com/p/search/" + encodeURIComponent(query);
+}
+export function naverBrokerUrl(r) {
+  const clean = (v) => { const s = String(v ?? "").trim(); return /^(nan|none|<na>)$/i.test(s) ? "" : s; };
+  const name = clean(r["단지명"]);
   const key = name.replace(/\s/g, "");
   if (key === "평촌엘프라우드") return "https://fin.land.naver.com/complexes/144023?showRealtors=true&zoom=17";
   if (key === "영종오션파크모아엘가그랑데") return "https://fin.land.naver.com/complexes/154081?showRealtors=true&zoom=17";
   if (["운정신도시제일풍경채그랑퍼스트", "별하람마을1단지제일풍경채그랑퍼스트"].includes(key) && clean(r["시군구"]).includes("파주")) return "https://fin.land.naver.com/complexes/136423?showRealtors=true&zoom=17";
   if (key === "강릉자이파인베뉴") return "https://fin.land.naver.com/map?center=3AzQGQ-2ATv7c&zoom=17&showRealtors=true";
-  // Strip public-notice block codes only from the search keyword.
-  const block = /(?<![A-Za-z0-9])(?:[A-Za-z]{1,3}\s*[-–]?\s*)?\d+(?:\s*[-–]\s*\d+)*[A-Za-z]?\s*(?:블록|블럭|block|bl)(?![A-Za-z0-9])|(?<![A-Za-z0-9])[A-Za-z]\s*(?:블록|블럭|block)(?![A-Za-z0-9])/gi;
-  const keyword = name.replace(new RegExp("[\\(\\[]\\s*(?:" + block.source + ")\\s*[\\)\\]]", "gi"), " ").replace(block, " ").replace(/\s+/g, " ").trim();
-  const sido = clean(r["시도"]), sigungu = clean(r["시군구"]);
-  const city = sigungu.endsWith("시") && !sigungu.includes(" ") ? sigungu.slice(0, -1) : "";
-  const query = city && city !== "광주" && (keyword === city || keyword.startsWith(city + " "))
-    ? keyword : [...new Set([sido, sigungu, keyword].filter(Boolean))].join(" ");
-  return "https://map.naver.com/p/search/" + encodeURIComponent(query + " 부동산");
+  return naverUrl(r) + "%20" + encodeURIComponent("부동산");
 }
 export function csvText(rows, columns) {
   const cell = (v) => {
