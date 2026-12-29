@@ -1,14 +1,14 @@
 import io, re, json, os, html
 from datetime import date, timedelta
 from pathlib import Path
-from urllib.parse import unquote, quote, urlsplit
+from urllib.parse import unquote, quote
 import pandas as pd
 import requests
 import streamlit as st
 from kic_sources import (EXTRA, BASIS, registry_frame, merge_registry, lookup_factory, lookup_permit, APIError)
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts, render_kic_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
-                       filter_apartments, naver_search_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
+                       filter_apartments, naver_search_url, naver_link_label, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
 
 BASE_DIR = Path(__file__).parent
 APT_MOVEIN_START = '2024-01'
@@ -539,6 +539,8 @@ NAVER_DETAIL_OVERRIDES = {
     '평촌엘프라우드': 'https://fin.land.naver.com/complexes/144023',
     '푸르지오라디우스파크': 'https://pre.land.naver.com/complexes/6011133/9012718',
     '장위푸르지오라디우스파크': 'https://pre.land.naver.com/complexes/6011133/9012718',
+    '운정신도시제일풍경채그랑퍼스트': 'https://fin.land.naver.com/complexes/136423',
+    '별하람마을1단지제일풍경채그랑퍼스트': 'https://fin.land.naver.com/complexes/136423',
 }
 
 NAVER_MAP_OVERRIDES = {
@@ -557,13 +559,15 @@ def naver_apt_url(row):
     """렌더링 중 외부 네이버 API 호출 없이 즉시 링크를 만든다.
 
     카드마다 네이버 검색 API를 호출하면 최대 50회 외부 요청이 발생해
-    페이지 로딩이 크게 느려지므로, 확인된 complexNo 또는 저장된 링크를
-    우선 사용하고 나머지는 네이버 부동산 검색 링크로 보낸다.
+    페이지 로딩이 크게 느려지므로, 확인된 complexNo 또는 상세 주소를
+    우선 사용하고 나머지는 실제 네이버 지도 단지 검색으로 보낸다.
     """
     name = clean_apt_name(row.get('단지명', ''))
     key = nname(name)
 
     detail_url = NAVER_DETAIL_OVERRIDES.get(key, '')
+    if key in ('운정신도시제일풍경채그랑퍼스트', '별하람마을1단지제일풍경채그랑퍼스트') and '파주' not in str(row.get('시군구', '')):
+        detail_url = ''
     if detail_url:
         return detail_url
 
@@ -575,20 +579,8 @@ def naver_apt_url(row):
     if complex_no:
         return f'https://new.land.naver.com/complexes/{complex_no}'
 
-    saved_url = str(row.get('_naver_url', '') or '').strip()
-    # 오래된 검색 URL과 NaN/빈값은 재사용하지 않는다. 검증된 단지·지도
-    # 상세 링크만 보존하여 저장된 스냅샷도 항상 현재 검색 주소로 갱신한다.
-    try:
-        parsed = urlsplit(saved_url)
-        if parsed.scheme == 'https' and (
-            (parsed.hostname in ('fin.land.naver.com', 'new.land.naver.com', 'pre.land.naver.com')
-             and parsed.path.startswith('/complexes/'))
-            or (parsed.hostname == 'fin.land.naver.com' and parsed.path == '/map' and 'center=' in parsed.query)
-        ):
-            return saved_url
-    except ValueError:
-        pass
-
+    # A saved URL alone does not establish the correct apartment identity.
+    # Use only explicitly verified overrides, otherwise search by region/name.
     return naver_search_url(name, row.get('시도', ''), row.get('시군구', ''))
 
 
@@ -742,6 +734,7 @@ def render_apartment_db():
         kw = st.text_input('단지명/주소/시공사 검색', key='apt_kw')
     f = filter_apartments(df, sido, year, month, minhh, kw)
     st.subheader(f'검색 결과 · {len(f):,}개 단지')
+    st.caption('확인된 네이버 부동산 단지는 상세페이지, 미확인 단지는 지역·단지명 지도 검색으로 연결됩니다.')
     if f.empty and year != '전체' and int(year) < date.today().year:
         st.info('해당 검색 조건에서 확인된 과거 입주 자료가 없습니다. 공식 데이터 갱신 또는 검색 조건 변경 후 다시 확인해 주세요.')
     render_charts(f)
@@ -753,11 +746,12 @@ def render_apartment_db():
             st.info('조건에 맞는 단지가 없습니다.')
         for number, (_, r) in enumerate(f.iloc[start:end].iterrows(), start=start + 1):
             naver_url = naver_apt_url(r)
+            link_label = naver_link_label(naver_url)
             st.markdown(
                 f"<div class='apt-card'><div class='movein'>{number:,}번 · 📅 {r['입주예정월']} 입주예정</div>"
                 f"<div class='apt-name'><a href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
                 f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div>"
-                f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>네이버 부동산 ↗</a></div>",
+                f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{link_label} ↗</a></div>",
                 unsafe_allow_html=True
             )
             if r.get('원문'):
@@ -1383,12 +1377,14 @@ def render_home_apartment_list(df, today, until, incomplete):
         rows = []
         cards = []
         for i, (_, row) in enumerate(df.iterrows(), 1):
-            url = html.escape(naver_apt_url(row), quote=True)
+            raw_url = naver_apt_url(row)
+            link_label = naver_link_label(raw_url)
+            url = html.escape(raw_url, quote=True)
             name = html.escape(str(row['단지명']))
             region = html.escape(str(row['시도']) + ' ' + str(row['시군구']))
             month = html.escape(str(row['입주예정월']))
-            cards.append(f'<article><div class="apt-name">{i}. <a href="{url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">네이버 부동산 ↗</a></article>')
-            rows.append(f'<tr><td>{i}</td><td><a href="{url}" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td></tr>')
+            cards.append(f'<article><div class="apt-name">{i}. <a href="{url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a></article>')
+            rows.append(f'<tr><td>{i}</td><td><a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td></tr>')
         st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #2c3038;border-radius:12px;padding:10px;background:#15191f"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
         st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
     st.caption(f'{today} ~ {until} · 월 단위 자료는 해당 기간과 겹치는 입주예정월을 포함합니다.' + (' · 일부 출처 연결 실패: 확보 자료 기준' if incomplete else ' · 확보 자료 기준'))

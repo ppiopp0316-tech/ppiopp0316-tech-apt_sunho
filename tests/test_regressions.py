@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, unquote
 
 import pandas as pd
 
@@ -80,13 +80,15 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(result['단지명'].tolist(), ['테스트[1]'])
         self.assertTrue(filter_apartments(frame, keyword='없는값').empty)
 
-    def test_search_is_query_not_fragment(self):
+    def test_search_uses_region_and_name_not_broken_land_redirect(self):
         url = urlparse(naver_search_url('테스트 & 단지', '경기도', '안양시'))
         self.assertEqual(url.fragment, '')
-        self.assertEqual(url.netloc, 'fin.land.naver.com')
-        self.assertEqual(url.path, '/search')
-        self.assertEqual(parse_qs(url.query)['query'], ['테스트 & 단지'])
-        self.assertEqual(parse_qs(urlparse(naver_search_url('', '경기도', '안양시')).query)['query'], ['경기도 안양시'])
+        self.assertEqual(url.netloc, 'map.naver.com')
+        self.assertEqual(unquote(url.path), '/p/search/경기도 안양시 테스트 & 단지')
+        self.assertEqual(unquote(urlparse(naver_search_url('', '경기도', '안양시')).path),
+                         '/p/search/경기도 안양시')
+        self.assertNotEqual(naver_search_url('같은 이름', '경기도', '파주시'),
+                            naver_search_url('같은 이름', '강원특별자치도', '영월군'))
 
     def test_publisher_merges_instead_of_deleting_existing(self):
         with tempfile.TemporaryDirectory() as directory:

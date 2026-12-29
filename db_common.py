@@ -106,13 +106,18 @@ def filter_apartments(frame, sido='전체', year='전체', month='전체', minim
 
 
 def naver_search_url(name, sido='', sigungu=''):
-    # 네이버페이 부동산의 현재 검색 경로. 정확한 단지명으로 검색하고,
-    # 이름이 없는 공급계획만 지역명으로 대체한다.
+    # Npay /search?query= redirects to an unrelated default map. Until a
+    # complex ID is verified, use an actual location search with both region
+    # and name. Never guess a complex ID or a map centre.
     def clean(value):
         s = str(value if value is not None else '').strip()
-        return '' if s.lower() in ('nan', 'none', '<na>') else s
-    query = clean(name) or ' '.join(filter(None, (clean(sido), clean(sigungu))))
-    return 'https://fin.land.naver.com/search?query=' + quote(query, safe='')
+        return '' if s.lower() in ('nan', 'none', '<na>', 'nat', '-') else s
+    query = ' '.join(dict.fromkeys(filter(None, (clean(sido), clean(sigungu), clean(name)))))
+    return 'https://map.naver.com/p/search/' + quote(query, safe='')
+
+
+def naver_link_label(url):
+    return '네이버 지도 검색' if str(url).startswith('https://map.naver.com/p/search/') else '네이버 부동산'
 
 
 # Match explicit road/lot numbers and office-unit notation. Never group an

@@ -73,9 +73,9 @@ test("Five apartment filters combine and support literal keywords", () => {
 });
 test("Naver query safely encodes apartment name", () => {
   const u = new URL(naverUrl({ 단지명: "A & B", 시도: "경기도" }));
-  assert.equal(u.hostname, "fin.land.naver.com");
-  assert.equal(u.pathname, "/search");
-  assert.equal(u.searchParams.get("query"), "A & B");
+  assert.equal(u.hostname, "map.naver.com");
+  assert.equal(decodeURIComponent(u.pathname), "/p/search/경기도 A & B");
+  assert.equal(naverUrl({ 단지명: "운정신도시 제일풍경채 그랑퍼스트", 시군구: "파주시" }), "https://fin.land.naver.com/complexes/136423");
   assert.equal(naverUrl({ 단지명: "푸르지오라디우스파크" }), "https://pre.land.naver.com/complexes/6011133/9012718");
   assert.equal(u.hash, "");
 });

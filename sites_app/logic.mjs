@@ -242,7 +242,8 @@ export function naverUrl(r) {
   if (["푸르지오라디우스파크", "장위푸르지오라디우스파크"].includes(key)) return "https://pre.land.naver.com/complexes/6011133/9012718";
   if (key === "평촌엘프라우드") return "https://fin.land.naver.com/complexes/144023";
   if (key === "영종오션파크모아엘가그랑데") return "https://new.land.naver.com/complexes/154081";
-  return "https://fin.land.naver.com/search?query=" + encodeURIComponent(name || [r["시도"], r["시군구"]].map(clean).filter(Boolean).join(" "));
+  if (["운정신도시제일풍경채그랑퍼스트", "별하람마을1단지제일풍경채그랑퍼스트"].includes(key) && clean(r["시군구"]).includes("파주")) return "https://fin.land.naver.com/complexes/136423";
+  return "https://map.naver.com/p/search/" + encodeURIComponent([...new Set([r["시도"], r["시군구"], name].map(clean).filter(Boolean))].join(" "));
 }
 export function csvText(rows, columns) {
   const cell = (v) => {
