@@ -627,6 +627,10 @@ def clean_apt_name(v):
 NAVER_DETAIL_OVERRIDES = {
     # 네이버 분양·입주예정 검색 결과에서 확인한 실제 단지 상세 주소.
     '평촌엘프라우드': 'https://fin.land.naver.com/complexes/144023',
+    '고양장항제일풍경채': 'https://pre.land.naver.com/complexes/6027306/9040494',
+    '회천중앙역로제비앙그랜드센텀': 'https://pre.land.naver.com/complexes/6027928/9043761',
+    '인천연희공원호반써밋파크에디션': 'https://pre.land.naver.com/complexes/6027111/9039589',
+    '익산부송아이파크': 'https://pre.land.naver.com/complexes/6027465/9041037',
     '푸르지오라디우스파크': 'https://pre.land.naver.com/complexes/6011133/9012718',
     '장위푸르지오라디우스파크': 'https://pre.land.naver.com/complexes/6011133/9012718',
     '운정신도시제일풍경채그랑퍼스트': 'https://fin.land.naver.com/complexes/136423',
@@ -677,6 +681,9 @@ def verified_naver_apt_detail(row):
     # Guard same/similar names in other cities (e.g. Yeongwol vs Paju).
     required_city = {
         '평촌엘프라우드': '안양',
+        '고양장항제일풍경채': '고양',
+        '회천중앙역로제비앙그랜드센텀': '양주',
+        '익산부송아이파크': '익산',
         '푸르지오라디우스파크': '성북',
         '장위푸르지오라디우스파크': '성북',
         '운정신도시제일풍경채그랑퍼스트': '파주',
@@ -689,6 +696,8 @@ def verified_naver_apt_detail(row):
         '봉담2지구c1블록중흥s클래스': '화성',
         '중흥에스클래스에듀포레': '화성',
     }.get(key)
+    if key == '인천연희공원호반써밋파크에디션' and '인천' not in str(row.get('시도', '')):
+        return ''
     if required_city and required_city not in region:
         return ''
     detail = NAVER_DETAIL_OVERRIDES.get(key, '')
