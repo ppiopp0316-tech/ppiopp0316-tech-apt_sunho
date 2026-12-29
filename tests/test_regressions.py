@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'scripts'))
 from db_common import (KIC_COLUMNS, add_months, classify_kic, date_bounds,
-                       filter_apartments, prepare_kic, naver_search_url)
+                       filter_apartments, prepare_kic, naver_search_url, naver_broker_search_url,
+                       naver_broker_map_url, build_broker_coordinate_index, exact_broker_map_url)
 from validate_kic import check
 
 
@@ -98,6 +99,21 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(unquote(urlparse(naver_search_url('청주 가경 아이파크 6단지 2차', '충청북도', '청주시')).path),
                          '/p/search/청주 가경 아이파크 6단지 2차')
         self.assertIn('경기도 광주시', unquote(naver_search_url('광주 센트럴', '경기도', '광주시')))
+
+    def test_broker_map_uses_only_exact_numbered_address(self):
+        rows = [
+            {'소재지도로명주소': '강원특별자치도 강릉시 강릉대로 1', '위도': '37.7441410', '경도': '128.8890616'},
+            {'소재지도로명주소': '경기도 화성시 봉담읍 봉담로 10', '위도': '37.2', '경도': '126.9'},
+            {'소재지도로명주소': '경기도 화성시 봉담읍 봉담로 10', '위도': '37.7', '경도': '127.5'},
+        ]
+        index = build_broker_coordinate_index(rows)
+        url = exact_broker_map_url('강원도 강릉시 강릉대로 1', index)
+        self.assertIn('center=3AzQGQ-2ATv7c', url)
+        self.assertIn('showRealtors=true', url)
+        self.assertEqual(exact_broker_map_url('강원도 강릉시 강릉대로 10', index), '')
+        self.assertEqual(exact_broker_map_url('경기도 화성시 봉담읍 봉담로 10', index), '')
+        self.assertEqual(naver_broker_map_url(0, 0), '')
+        self.assertTrue(unquote(naver_broker_search_url('화성 봉담2지구 C-1블록 중흥S-클래스', '경기도', '화성시')).endswith('화성 봉담2지구 중흥S-클래스 부동산'))
 
     def test_publisher_merges_instead_of_deleting_existing(self):
         with tempfile.TemporaryDirectory() as directory:

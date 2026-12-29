@@ -10,7 +10,7 @@ streamlit_app.py 의 render_apartment_db() 안에서 사용합니다.
 CSS는 이 섹션들 안에서만 적용되고, 기존 화면에는 영향을 주지 않습니다.
 """
 import html
-from db_common import naver_search_url, naver_link_label
+from db_common import naver_broker_search_url, naver_link_label
 
 import altair as alt
 import pandas as pd
@@ -405,7 +405,7 @@ def render_table(df: pd.DataFrame, context=()):
         for number, row in enumerate(view.itertuples(index=False), start=start + 1):
             bg, fg = SOURCE_TAGS.get(row.source, TAG_DEFAULT)
             region = f"{row.sido} {row.sigungu}".strip()
-            raw_url = row.naver or naver_search_url(row.name, row.sido, row.sigungu)
+            raw_url = row.naver or naver_broker_search_url(row.name, row.sido, row.sigungu)
             naver = _safe_url(raw_url)
             link_label = naver_link_label(raw_url)
             name = (f'<a href="{naver}" target="_blank" rel="noopener noreferrer" '

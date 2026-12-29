@@ -74,17 +74,17 @@ test("Five apartment filters combine and support literal keywords", () => {
 test("Naver query safely encodes apartment name", () => {
   const u = new URL(naverUrl({ 단지명: "A & B", 시도: "경기도" }));
   assert.equal(u.hostname, "map.naver.com");
-  assert.equal(decodeURIComponent(u.pathname), "/p/search/경기도 A & B");
-  assert.equal(naverUrl({ 단지명: "운정신도시 제일풍경채 그랑퍼스트", 시군구: "파주시" }), "https://fin.land.naver.com/complexes/136423");
-  assert.equal(naverUrl({ 단지명: "푸르지오라디우스파크" }), "https://pre.land.naver.com/complexes/6011133/9012718");
+  assert.equal(decodeURIComponent(u.pathname), "/p/search/경기도 A & B 부동산");
+  assert.equal(naverUrl({ 단지명: "운정신도시 제일풍경채 그랑퍼스트", 시군구: "파주시" }), "https://fin.land.naver.com/complexes/136423?showRealtors=true&zoom=17");
+  assert.ok(decodeURIComponent(naverUrl({ 단지명: "푸르지오라디우스파크" })).endsWith("푸르지오라디우스파크 부동산"));
   assert.equal(u.hash, "");
 });
 test("Apartment links omit notice block codes, preserving phase and district", () => {
   for (const block of ["C-1블록", "A-5블록", "5BL", "A10BL", "2블록", "(A-1 블럭)", "[B2 BL]", "C - 1 block"]) {
     const u = new URL(naverUrl({단지명: "화성 봉담2지구 " + block + " 중흥S-클래스", 시도: "경기도", 시군구: "화성시"}));
-    assert.equal(decodeURIComponent(u.pathname), "/p/search/화성 봉담2지구 중흥S-클래스");
+    assert.equal(decodeURIComponent(u.pathname), "/p/search/화성 봉담2지구 중흥S-클래스 부동산");
   }
-  assert.equal(decodeURIComponent(new URL(naverUrl({단지명: "청주 가경 아이파크 6단지 2차", 시도: "충청북도", 시군구: "청주시"})).pathname), "/p/search/청주 가경 아이파크 6단지 2차");
+  assert.equal(decodeURIComponent(new URL(naverUrl({단지명: "청주 가경 아이파크 6단지 2차", 시도: "충청북도", 시군구: "청주시"})).pathname), "/p/search/청주 가경 아이파크 6단지 2차 부동산");
   assert.ok(decodeURIComponent(naverUrl({단지명: "광주 센트럴", 시도: "경기도", 시군구: "광주시"})).includes("경기도 광주시"));
 });
 test("Untrusted data stays text and unsafe links are rejected", () => {

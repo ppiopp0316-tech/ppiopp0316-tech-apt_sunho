@@ -129,8 +129,80 @@ def naver_search_url(name, sido='', sigungu=''):
     return 'https://map.naver.com/p/search/' + quote(query, safe='')
 
 
+def naver_broker_search_url(name, sido='', sigungu=''):
+    # For unregistered/future complexes, search actual broker businesses
+    # instead of sending the user to an unrelated Npay map centre.
+    return naver_search_url(name, sido, sigungu) + '%20' + quote('부동산', safe='')
+
+
 def naver_link_label(url):
-    return '네이버 지도 검색' if str(url).startswith('https://map.naver.com/p/search/') else '네이버 부동산'
+    return '주변 중개업소 검색' if str(url).startswith('https://map.naver.com/p/search/') else '네이버 부동산 중개 지도'
+
+
+def _valid_korea_coord(lat, lon):
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    return (lat, lon) if 33 <= lat <= 39.5 and 124 <= lon <= 132 else None
+
+
+def naver_broker_map_url(lat, lon):
+    """Encode verified WGS84 coordinates for Npay map with broker pins on."""
+    coord = _valid_korea_coord(lat, lon)
+    if coord is None:
+        return ''
+    alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    def encode(value):
+        number = round((value + 200) * 10_000_000)
+        result = ''
+        while number:
+            number, rem = divmod(number, 62)
+            result = alphabet[rem] + result
+        return result or '0'
+    lat, lon = coord
+    return ('https://fin.land.naver.com/map?center=' + encode(lon) + '-' + encode(lat)
+            + '&zoom=17&tradeTypes=A1&realEstateTypes=A05-A06-A07-C02-C03-E03-D02-A01&showRealtors=true')
+
+
+def _exact_address_keys(value):
+    # Use a full city + numbered road or lot, never merely a town or district.
+    keys = set()
+    for road in (True, False):
+        base, _, _ = _broker_address_parts(value, road)
+        if base and base.split()[0] in SIDOS and len(base.split()) >= 4:
+            keys.add(base)
+    return keys
+
+
+def build_broker_coordinate_index(rows):
+    """Index public broker coordinates by exact numbered address."""
+    from collections import defaultdict
+    from statistics import median
+    grouped = defaultdict(set)
+    for row in rows:
+        coord = _valid_korea_coord(row.get('위도'), row.get('경도'))
+        if coord is None:
+            continue
+        for col in ('소재지도로명주소', '소재지지번주소'):
+            for key in _exact_address_keys(row.get(col, '')):
+                grouped[key].add(coord)
+    result = {}
+    for key, coords in grouped.items():
+        lats, lons = zip(*coords)
+        # Conflicting coordinates must not be used to generate a direct URL.
+        if max(lats) - min(lats) <= .003 and max(lons) - min(lons) <= .003:
+            result[key] = (median(lats), median(lons))
+    return result
+
+
+def exact_broker_map_url(address, index):
+    coords = [index[key] for key in _exact_address_keys(address) if key in index]
+    if not coords:
+        return ''
+    if max(c[0] for c in coords) - min(c[0] for c in coords) > .003 or max(c[1] for c in coords) - min(c[1] for c in coords) > .003:
+        return ''
+    return naver_broker_map_url(*coords[0])
 
 
 # Match explicit road/lot numbers and office-unit notation. Never group an

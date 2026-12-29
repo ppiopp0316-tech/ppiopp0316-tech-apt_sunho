@@ -8,7 +8,7 @@ import streamlit as st
 from kic_sources import (EXTRA, BASIS, registry_frame, merge_registry, lookup_factory, lookup_permit, APIError)
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts, render_kic_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
-                       filter_apartments, naver_search_url, naver_link_label, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
+                       filter_apartments, naver_broker_search_url, naver_link_label, build_broker_coordinate_index, exact_broker_map_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
 
 BASE_DIR = Path(__file__).parent
 APT_MOVEIN_START = '2024-01'
@@ -555,12 +555,32 @@ NAVER_COMPLEX_OVERRIDES = {
 }
 
 
+@st.cache_resource(show_spinner=False)
+def apartment_broker_coordinate_index(path_str, mtime_ns):
+    """Existing government broker DB, read once per daily file version."""
+    import csv
+    import gzip
+    with gzip.open(path_str, 'rt', encoding='utf-8-sig', newline='') as stream:
+        return build_broker_coordinate_index(csv.DictReader(stream))
+
+
+def apartment_address_broker_url(address):
+    if not str(address or '').strip() or not BROKER_LOCAL_PATH.exists():
+        return ''
+    try:
+        index = apartment_broker_coordinate_index(str(BROKER_LOCAL_PATH), BROKER_LOCAL_PATH.stat().st_mtime_ns)
+        return exact_broker_map_url(address, index)
+    except (OSError, ValueError):
+        return ''
+
+
 def naver_apt_url(row):
     """렌더링 중 외부 네이버 API 호출 없이 즉시 링크를 만든다.
 
     카드마다 네이버 검색 API를 호출하면 최대 50회 외부 요청이 발생해
     페이지 로딩이 크게 느려지므로, 확인된 complexNo 또는 상세 주소를
-    우선 사용하고 나머지는 실제 네이버 지도 단지 검색으로 보낸다.
+    우선 사용하고, 동일주소의 공공 중개업소 좌표가 있으면 중개 지도로 보낸다.
+    위치 미확인 단지는 주변 중개업소 검색으로 보낸다.
     """
     name = clean_apt_name(row.get('단지명', ''))
     key = nname(name)
@@ -568,8 +588,8 @@ def naver_apt_url(row):
     detail_url = NAVER_DETAIL_OVERRIDES.get(key, '')
     if key in ('운정신도시제일풍경채그랑퍼스트', '별하람마을1단지제일풍경채그랑퍼스트') and '파주' not in str(row.get('시군구', '')):
         detail_url = ''
-    if detail_url:
-        return detail_url
+    if detail_url.startswith('https://fin.land.naver.com/complexes/'):
+        return detail_url + '?showRealtors=true&zoom=17'
 
     map_url = NAVER_MAP_OVERRIDES.get(key, '')
     if map_url:
@@ -577,11 +597,14 @@ def naver_apt_url(row):
 
     complex_no = NAVER_COMPLEX_OVERRIDES.get(key, '')
     if complex_no:
-        return f'https://new.land.naver.com/complexes/{complex_no}'
+        return f'https://fin.land.naver.com/complexes/{complex_no}?showRealtors=true&zoom=17'
 
     # A saved URL alone does not establish the correct apartment identity.
     # Use only explicitly verified overrides, otherwise search by region/name.
-    return naver_search_url(name, row.get('시도', ''), row.get('시군구', ''))
+    address_url = apartment_address_broker_url(row.get('주소', ''))
+    if address_url:
+        return address_url
+    return naver_broker_search_url(name, row.get('시도', ''), row.get('시군구', ''))
 
 
 def dedup(f):
@@ -734,7 +757,7 @@ def render_apartment_db():
         kw = st.text_input('단지명/주소/시공사 검색', key='apt_kw')
     f = filter_apartments(df, sido, year, month, minhh, kw)
     st.subheader(f'검색 결과 · {len(f):,}개 단지')
-    st.caption('확인된 네이버 부동산 단지는 상세페이지, 미확인 단지는 지역·단지명 지도 검색으로 연결됩니다.')
+    st.caption('확인된 단지번호·동일주소 좌표는 네이버 부동산 중개 지도, 위치 미확인 단지는 주변 중개업소 검색으로 연결됩니다.')
     if f.empty and year != '전체' and int(year) < date.today().year:
         st.info('해당 검색 조건에서 확인된 과거 입주 자료가 없습니다. 공식 데이터 갱신 또는 검색 조건 변경 후 다시 확인해 주세요.')
     render_charts(f)
