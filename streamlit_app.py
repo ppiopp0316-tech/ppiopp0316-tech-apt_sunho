@@ -5,6 +5,7 @@ from urllib.parse import unquote, quote
 import pandas as pd
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 from kic_sources import (EXTRA, BASIS, registry_frame, merge_registry, lookup_factory, lookup_permit, APIError)
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts, render_kic_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
@@ -1123,8 +1124,15 @@ def render_broker_notes(source_name, show_meta, df=None, valid_dates=0, latest_d
             st.caption(f'유효한 개설등록일자 {valid_dates:,}건')
 
 
+def render_broker_browser_probe():
+    """Read-only client-side VWorld test. Never embed a server secret or publish data."""
+    with st.expander('브이월드 브라우저 직접 연결 테스트', expanded=False):
+        components.html("<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<style>\n*{box-sizing:border-box}body{margin:0;color:#EEEFF7;background:#151E3A;font:14px system-ui,sans-serif}\n.panel{padding:14px;border:1px solid #303956;border-radius:10px}\nlabel{display:block;margin-bottom:6px;font-weight:600}\ninput{width:100%;background:#0B122B;color:#EEEFF7;border:1px solid #535C91;border-radius:7px;padding:9px 10px;min-height:38px}\nbutton{margin-top:10px;background:#535C91;color:white;border:1px solid #9290C3;border-radius:7px;padding:9px 14px;font-weight:600;cursor:pointer}\nbutton:disabled{opacity:.65;cursor:wait}p{line-height:1.4;margin:7px 0;color:#D5D8E9}#result{overflow-wrap:anywhere;min-height:20px}\n</style>\n</head>\n<body><div class=\"panel\">\n<label for=\"vworld-key\">브이월드 인증키 (테스트용)</label>\n<input id=\"vworld-key\" type=\"password\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"발급받은 키 입력\">\n<button id=\"run\" type=\"button\">경기도 10건 연결 테스트</button>\n<p>키는 브라우저에서 브이월드 공식 API에만 전달되며 저장하지 않습니다. 기존 DB는 변경하지 않습니다.</p>\n<p id=\"result\" role=\"status\" aria-live=\"polite\">테스트 대기</p>\n</div>\n<script>\n\"use strict\";\nconst field = document.getElementById(\"vworld-key\");\nconst button = document.getElementById(\"run\");\nconst result = document.getElementById(\"result\");\nfunction show(text, color) { result.textContent = text; result.style.color = color; }\nbutton.addEventListener(\"click\", async () => {\n  const key = field.value.trim();\n  if (!key) { show(\"인증키를 입력해 주세요.\", \"#F2BD9B\"); return; }\n  field.value = \"\";\n  button.disabled = true;\n  show(\"브이월드 연결 확인 중…\", \"#D5D8E9\");\n  const controller = new AbortController();\n  const timeout = setTimeout(() => controller.abort(), 30000);\n  try {\n    const url = new URL(\"https://api.vworld.kr/ned/data/getEBOfficeInfo\");\n    url.search = new URLSearchParams({ldCode:\"41\",format:\"json\",numOfRows:\"10\",pageNo:\"1\",key,domain:\"https://apt-sunho.onrender.com\"}).toString();\n    const response = await fetch(url, {method:\"GET\",mode:\"cors\",credentials:\"omit\",cache:\"no-store\",redirect:\"error\",signal:controller.signal});\n    if (!response.ok) { show(\"연결 실패: HTTP \" + response.status, \"#F2BD9B\"); return; }\n    const payload = await response.json();\n    const body = payload && payload.EBOffices;\n    const code = String(body?.resultCode ?? \"\").trim();\n    const total = Number(body?.totalCount);\n    let rows = body?.field;\n    if (rows && !Array.isArray(rows) && typeof rows === \"object\") rows = [rows];\n    if (!body || ![\"\",\"0\",\"00\",\"000\",\"SUCCESS\"].includes(code) || !Number.isFinite(total) || total <= 0 || !Array.isArray(rows) || !rows.length || rows.length > 10 || rows.some(r => !String(r?.ldCode ?? \"\").startsWith(\"41\"))) {\n      show(\"API 응답을 확인했지만 유효한 경기도 사무소 자료가 없습니다.\", \"#F2BD9B\");\n      return;\n    }\n    const dates = rows.map(r => String(r.lastUpdtDt ?? \"\")).filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d)).sort();\n    show(\"PASS · 경기도 전체 \" + total.toLocaleString(\"ko-KR\") + \"건 · 샘플 \" + rows.length + \"건\" + (dates.length ? \" · 표본 기준일 \" + dates[dates.length-1] : \"\"), \"#A9DABF\");\n  } catch (error) {\n    show(error?.name === \"AbortError\" ? \"연결 시간 초과 (30초).\" : \"브라우저 직접 조회 실패: CORS, 네트워크 또는 API 응답 형식을 확인해야 합니다.\", \"#F2BD9B\");\n  } finally {\n    clearTimeout(timeout);\n    button.disabled = false;\n  }\n});\n</script>\n</body></html>", height=250, scrolling=True)
+
+
 def render_broker_db():
     st.title('🏠 신규 부동산중개사무소 DB')
+    render_broker_browser_probe()
 
     with st.sidebar:
         st.header('🏠 신규 부동산 조건')
