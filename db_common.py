@@ -90,8 +90,35 @@ def prepare_kic(frame, today=None):
     return frame
 
 
+# The dashboard targets private for-sale apartments. Keep raw source files intact.
+_NONPRIVATE_HOUSING = re.compile(r'공공(?:주택|분양|임대)|국민(?:주택|분양|임대)|임대|행복주택|장기전세|영구임대|고령자(?:복지|주택)?|일자리연계|뉴스테이|신혼희망타운|뉴:?홈|분양전환|토지임대부', re.I)
+_HOUSING_TYPE_FIELDS = ["주택유형","주택구분","공급유형","분양구분","HOUSE_DTL_SECD_NM","HOUSE_SECD_NM","RENT_SECD_NM"]
+def is_excluded_apartment(row):
+    """Use original notice, explicit type and public-supply source, not the site address."""
+    def compact(value):
+        return re.sub(r'\s+', '', str(value or ''))
+    if compact(row.get('출처', '')) == 'LH청약플러스':
+        return True
+    for field in ('단지명', '원공고단지명', *_HOUSING_TYPE_FIELDS):
+        value = compact(row.get(field, ''))
+        if _NONPRIVATE_HOUSING.search(value):
+            return True
+        if field in _HOUSING_TYPE_FIELDS and re.match(r'^(?:국민|공공|임대|행복|영구)(?:$|[\(\[/·,])', value):
+            return True
+        if field in ('단지명', '원공고단지명') and re.search(r'[\(\[]\s*(?:국민|공공|행복|일자리)\s*[\)\]]', value):
+            return True
+    return False
+
+
+def exclude_nonprivate_apartments(frame):
+    if frame.empty:
+        return frame.copy()
+    return frame.loc[~frame.fillna('').apply(is_excluded_apartment, axis=1)].copy()
+
+
 def filter_apartments(frame, sido='전체', year='전체', month='전체', minimum=300, keyword=''):
     import pandas as pd
+    frame = exclude_nonprivate_apartments(frame)
     out = frame[pd.to_numeric(frame['세대수'], errors='coerce').fillna(0) >= minimum].copy()
     if sido != '전체':
         out = out[out['시도'].map(normalize_sido).eq(normalize_sido(sido))]

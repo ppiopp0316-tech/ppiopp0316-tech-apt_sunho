@@ -18,7 +18,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from db_common import KIC_COLUMNS, normalize_sido
+from db_common import KIC_COLUMNS, normalize_sido, exclude_nonprivate_apartments
 from streamlit_app import (fetch_lh, fetch_applyhome, get_api_key, load_supplement,
                            normalize_broker_df, dedup, clean_apt_name, naver_apt_url, APT_MOVEIN_START)
 
@@ -41,10 +41,6 @@ def build(output, refresh=False):
         warnings.append('청약홈 API 키 미설정 · 청약홈 신규 자료는 미수집입니다.')
     snapshot = ROOT / 'apartment_snapshot.csv'
     if refresh:
-        try:
-            frames.append(fetch_lh())
-        except Exception:
-            warnings.append('LH 공급계획 연결 실패 · 저장 자료를 표시합니다.')
         key = get_api_key()
         if key:
             try:
@@ -64,7 +60,9 @@ def build(output, refresh=False):
     apartments['단지명'] = apartments['단지명'].map(clean_apt_name)
     apartments['_naver_url'] = apartments.apply(naver_apt_url, axis=1)
     apartments = apartments.sort_values(['입주예정월', '시도', '단지명'])
+    # Retain the raw snapshot; exclude only from the generated dashboard dataset.
     apartments.to_csv(snapshot, index=False, encoding='utf-8-sig')
+    apartments = exclude_nonprivate_apartments(apartments)
     raw_brokers = pd.read_csv(ROOT / 'broker_offices.csv.gz', dtype=str, encoding='utf-8-sig').fillna('')
     brokers = normalize_broker_df(raw_brokers).drop(columns=['개설등록일자_dt'])
     kic = pd.read_csv(ROOT / 'knowledge_industry_centers.csv', dtype=str, encoding='utf-8-sig').fillna('')

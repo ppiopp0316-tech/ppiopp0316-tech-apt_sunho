@@ -8,7 +8,7 @@ import streamlit as st
 from kic_sources import (EXTRA, BASIS, registry_frame, merge_registry, lookup_factory, lookup_permit, APIError)
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts, render_kic_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
-                       filter_apartments, naver_search_url, naver_broker_search_url, naver_link_label, build_broker_coordinate_index, exact_broker_map_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
+                       filter_apartments, exclude_nonprivate_apartments, naver_search_url, naver_broker_search_url, naver_link_label, build_broker_coordinate_index, exact_broker_map_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
 
 BASE_DIR = Path(__file__).parent
 APT_MOVEIN_START = '2024-01'
@@ -483,7 +483,10 @@ def fetch_applyhome(key):
             '시군구': guess_sigungu(x.get('HSSPLY_ADRES')), '단지명': x.get('HOUSE_NM') or '',
             '세대수': clean_int(x.get('TOT_SUPLY_HSHLDCO')), '시공사': x.get('CNSTRCT_ENTRPS_NM') or '',
             '주소': x.get('HSSPLY_ADRES') or '', '출처': '청약홈', '원문': x.get('PBLANC_URL') or '',
-            '최근확인': date.today().isoformat(), '검증상태': '공식 API'
+            '최근확인': date.today().isoformat(), '검증상태': '공식 API',
+            '주택유형': x.get('HOUSE_DTL_SECD_NM') or '',
+            '주택구분': x.get('HOUSE_SECD_NM') or '',
+            '분양구분': x.get('RENT_SECD_NM') or ''
         })
     return pd.DataFrame(out)
 
@@ -722,9 +725,10 @@ def refresh_apartment_sources(api_key, force=False):
     state = apartment_source_cache()
     frames, errors = [], []
     with state["lock"]:
-        sources = [("LH", fetch_lh, ())]
+        # LH public supply plans are outside this private-sale dashboard.
+        sources = []
         if api_key:
-            sources.insert(0, ("청약홈", fetch_applyhome, (api_key,)))
+            sources.append(("청약홈", fetch_applyhome, (api_key,)))
         else:
             errors.append("청약홈 API 키 미설정")
         for name, loader, args in sources:
@@ -756,37 +760,15 @@ def refresh_apartment_sources(api_key, force=False):
 def prepare_apartment_display(frames):
     combined = pd.concat(frames, ignore_index=True).fillna('')
     combined['시도'] = combined['시도'].map(normalize_sido)
+    combined = exclude_nonprivate_apartments(combined)
     df = dedup(combined)
     df['세대수'] = pd.to_numeric(df['세대수'], errors='coerce').fillna(0).astype(int)
     df = df[(df['세대수'] >= 300) & (df['입주예정월'] >= APT_MOVEIN_START)].copy()
-    # 화면/검색용 실제 단지명. 원본 공고명은 '원공고단지명'으로 보존한다.
-    df['원공고단지명'] = df['단지명']
+    # Keep the original notice name when a saved snapshot has already been cleaned.
+    original_names = df.get('원공고단지명', pd.Series('', index=df.index)).fillna('')
+    df['원공고단지명'] = original_names.where(original_names.ne(''), df['단지명'])
     df['단지명'] = df['단지명'].map(clean_apt_name)
-
-    # LH 공급계획에는 실제 아파트명이 아니라 '지구명 + 블록명(A1/A2 등)'만 있는 행이 있다.
-    # 아파트명 중심 화면에서는 이런 미확정 블록명을 제외하고 실제 단지명이 확인된 행만 표시한다.
-    lh_block_only = (
-        df['출처'].astype(str).eq('LH청약플러스')
-        & df['주소'].astype(str).str.strip().eq('')
-        & df['단지명'].astype(str).str.contains(
-            r'\b[A-Z]{1,2}\s*\d+(?:-\d+)?\s*$',
-            regex=True,
-            na=False
-        )
-    )
-    df = df[~lh_block_only].copy()
-
-    # 아파트 입주 DB에서는 임대주택 계열을 제외한다.
-    rental_pattern = (
-        r'행복주택|국민임대|영구임대|통합공공임대|공공임대|장기전세|'
-        r'고령자복지|고령자주택|고령자|일자리연계|일자리|뉴스테이|'
-        r'매입임대|전세임대|임대주택'
-    )
-    rental_rows = (
-        df['단지명'].astype(str).str.contains(rental_pattern, regex=True, na=False)
-        | df['원공고단지명'].astype(str).str.contains(rental_pattern, regex=True, na=False)
-    )
-    df = df[~rental_rows].copy()
+    df = exclude_nonprivate_apartments(df)
 
     df = df.sort_values(['입주예정월', '시도', '단지명'])
     return df
@@ -794,7 +776,7 @@ def prepare_apartment_display(frames):
 
 def render_apartment_db():
     st.title('🏢 전국 신규 아파트 입주 DB')
-    st.caption('2024년 1월부터 · 300세대 이상 · 공식 입주예정월 기준 (과거 실제 입주 여부는 별도 확인)')
+    st.caption('2024년 1월부터 · 300세대 이상 · 공공·임대·국민주택 제외 · 공식 입주예정월 기준 (과거 실제 입주 여부는 별도 확인)')
     st.caption('과거 연도는 공고 및 확보된 보완 자료 기준이며 전국 전수 수집을 보장하지 않습니다.')
     s = load_supplement()
     snapshot_path = BASE_DIR / 'apartment_snapshot.csv'

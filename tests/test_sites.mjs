@@ -118,3 +118,9 @@ test("Invalid or empty upload cannot replace KIC", () => {
   assert.equal(validateKic([good]).length, 1);
   assert.throws(() => validateKic([{ ...good, 준공예정일: "2027-13" }]));
 });
+
+test("Private apartment list excludes public, rental and national housing", () => {
+  const cases = [{"단지명":"인천계양지구 A-2블록 공공분양주택(본청약)"},{"단지명":"국민 주택 A단지"},{"단지명":"공공 주택 A단지"},{"단지명":"행복주택"},{"단지명":"민간 임대 아파트"},{"단지명":"이름만 있는 공고","원공고단지명":"이름만 있는 공고 (국민)"},{"단지명":"브랜드 아파트","주택유형":"국민"},{"단지명":"브랜드 아파트","HOUSE_DTL_SECD_NM":"국민"},{"단지명":"브랜드 아파트","분양구분":"임대"},{"단지명":"인천검단 AA19","출처":"LH청약플러스"},{"단지명":"신혼희망타운"},{"단지명":"분양전환 후 잔여세대"},{"단지명":"뉴:홈 A1"},{"단지명":"화성 봉담2지구 중흥S-클래스","주소":"공공택지","주택유형":"민영"},{"단지명":"민간 분양 브랜드 2차","출처":"청약홈","주택유형":"민영"}];
+  const rows = cases.map(r => ({세대수:600, 시도:"경기도", 입주예정월:"2027-01", ...r}));
+  assert.deepEqual(new Set(filterApts(rows).map(r => r.단지명)), new Set(cases.slice(-2).map(r=>r.단지명)));
+});

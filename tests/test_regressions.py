@@ -81,6 +81,12 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(result['단지명'].tolist(), ['테스트[1]'])
         self.assertTrue(filter_apartments(frame, keyword='없는값').empty)
 
+    def test_private_apartment_list_excludes_public_national_and_rental(self):
+        base = {'세대수': 600, '시도':'경기도', '입주예정월':'2027-01', '주소':'', '시공사':''}
+        cases = [{"단지명":"인천계양지구 A-2블록 공공분양주택(본청약)"},{"단지명":"국민 주택 A단지"},{"단지명":"공공 주택 A단지"},{"단지명":"행복주택"},{"단지명":"민간 임대 아파트"},{"단지명":"이름만 있는 공고","원공고단지명":"이름만 있는 공고 (국민)"},{"단지명":"브랜드 아파트","주택유형":"국민"},{"단지명":"브랜드 아파트","HOUSE_DTL_SECD_NM":"국민"},{"단지명":"브랜드 아파트","분양구분":"임대"},{"단지명":"인천검단 AA19","출처":"LH청약플러스"},{"단지명":"신혼희망타운"},{"단지명":"분양전환 후 잔여세대"},{"단지명":"뉴:홈 A1"},{"단지명":"화성 봉담2지구 중흥S-클래스","주소":"공공택지","주택유형":"민영"},{"단지명":"민간 분양 브랜드 2차","출처":"청약홈","주택유형":"민영"}]
+        frame = pd.DataFrame([{**base, **row} for row in cases])
+        self.assertEqual(filter_apartments(frame)['단지명'].tolist(), [cases[-2]['단지명'], cases[-1]['단지명']])
+
     def test_search_uses_region_and_name_not_broken_land_redirect(self):
         url = urlparse(naver_search_url('테스트 & 단지', '경기도', '안양시'))
         self.assertEqual(url.fragment, '')

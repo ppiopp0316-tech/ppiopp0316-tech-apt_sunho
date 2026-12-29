@@ -125,11 +125,24 @@ export const targetMonth = (r) =>
     0,
     7,
   );
+const EXCLUDED_APARTMENT_TYPE = /공공(?:주택|분양|임대)|국민(?:주택|분양|임대)|임대|행복주택|장기전세|영구임대|고령자(?:복지|주택)?|일자리연계|뉴스테이|신혼희망타운|뉴:?홈|분양전환|토지임대부/i;
+const HOUSING_TYPE_FIELDS = ["주택유형","주택구분","공급유형","분양구분","HOUSE_DTL_SECD_NM","HOUSE_SECD_NM","RENT_SECD_NM"];
+export function isExcludedApartment(r) {
+  const compact = (v) => String(v ?? "").replace(/\s+/g, "");
+  if (compact(r["출처"]) === "LH청약플러스") return true;
+  return ["단지명", "원공고단지명", ...HOUSING_TYPE_FIELDS].some((field) => {
+    const value = compact(r[field]);
+    return EXCLUDED_APARTMENT_TYPE.test(value)
+      || (HOUSING_TYPE_FIELDS.includes(field) && /^(?:국민|공공|임대|행복|영구)(?:$|[\(\[\/·,])/.test(value))
+      || (["단지명", "원공고단지명"].includes(field) && /[\(\[]\s*(?:국민|공공|행복|일자리)\s*[\)\]]/.test(value));
+  });
+}
 export function filterApts(rows, f = {}) {
   const kw = (f.keyword || "").trim().toLocaleLowerCase();
   return rows
     .filter(
       (r) =>
+        !isExcludedApartment(r) &&
         (Number(r["세대수"]) || 0) >= Number(f.minimum ?? 300) &&
         (!f.sido || normalizeSido(r["시도"]) === f.sido) &&
         (!f.year || String(r["입주예정월"]).slice(0, 4) === f.year) &&
