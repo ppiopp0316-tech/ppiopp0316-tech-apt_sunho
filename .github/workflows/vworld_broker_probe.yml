@@ -14,52 +14,38 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: 응답 구조 검증 (인증키 및 개인정보 출력 금지)
+      - name: 국내 화면과 같은 최소 요청 검증
         env:
           VWORLD_API_KEY: ${{ secrets.VWORLD_API_KEY }}
         run: |
           python - <<'PY'
-          import os, json, urllib.request, urllib.parse, urllib.error
-          key = os.environ.get('VWORLD_API_KEY','').strip()
-          if not key:
-              raise SystemExit('VWORLD_API_KEY missing')
-          def describe(obj, depth=0):
-              if depth > 5:
-                  return
-              if isinstance(obj, dict):
-                  for k,v in obj.items():
-                      if isinstance(v, (dict,list)):
-                          print('  '*depth+str(k)+': '+type(v).__name__)
-                          describe(v,depth+1)
-                      elif k.lower() in {'totalcount','totalpages','pageno','numofrows','resultcode','status','code','resultmsg','errorcode'}:
-                          print('  '*depth+str(k)+': '+str(v).replace(key,'[redacted]')[:100])
-                      else:
-                          print('  '*depth+str(k)+': '+type(v).__name__)
-              elif isinstance(obj,list):
-                  print('  '*depth+'list length='+str(len(obj)))
-                  if obj: describe(obj[0],depth+1)
-          for region, page, domain in [('11110',1,'https://apt-sunho.onrender.com'),('11110',1,'apt-sunho.onrender.com'),('11110',1,None)]:
-              print('region='+region+' page='+str(page),flush=True)
-              params={'key':key,'ldCode':region,'format':'json','numOfRows':100,'pageNo':page}
-              if domain: params['domain']=domain
-              url='https://api.vworld.kr/ned/data/getEBOfficeInfo?'+urllib.parse.urlencode(params)
-              try:
-                  req=urllib.request.Request(url,headers={'User-Agent':'apt-sunho/1.0','Referer':'https://apt-sunho.onrender.com/'})
-                  with urllib.request.urlopen(req,timeout=35) as response:
-                      raw=response.read()
-                  data=json.loads(raw)
-                  describe(data)
-                  if isinstance(data,dict):
-                      print('top-level keys='+str(list(data)))
-              except urllib.error.HTTPError as exc:
-                  print('HTTP status='+str(exc.code))
-                  body=exc.read(8192).decode('utf-8','replace').replace(key,'[redacted]')
-                  try: describe(json.loads(body))
-                  except ValueError:
-                      import re
-                      for phrase in ('Forbidden','Access Denied','Unauthorized','Invalid','인증키','도메인','허용','차단','Bad Request','Not Found','Internal Server Error','proxy','Gateway'):
-                          if phrase.lower() in body.lower(): print('error marker='+phrase)
-                      print('content-type='+str(exc.headers.get('Content-Type')))
-              except Exception as exc:
-                  print('request failed: '+type(exc).__name__)
+          import os, json, urllib.request, urllib.parse, urllib.error, socket, ssl
+          key=os.environ.get('VWORLD_API_KEY','').strip()
+          if not key: raise SystemExit('VWORLD_API_KEY missing')
+          host='api.vworld.kr'
+          try:
+              print('DNS answer count:',len(socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)))
+          except OSError as exc:
+              print('DNS failure:',type(exc).__name__)
+          try:
+              with socket.create_connection((host,443),timeout=10) as sock:
+                  with ssl.create_default_context().wrap_socket(sock,server_hostname=host) as conn:
+                      print('TLS:',conn.version())
+          except OSError as exc:
+              print('TCP/TLS failure:',type(exc).__name__)
+          params={'ldCode':'41','format':'json','numOfRows':'10','pageNo':'1','key':key,'domain':'https://apt-sunho.onrender.com'}
+          url='https://api.vworld.kr/ned/data/getEBOfficeInfo?'+urllib.parse.urlencode(params)
+          try:
+              with urllib.request.urlopen(url, timeout=30) as resp:
+                  print('HTTP status:',resp.status)
+                  payload=json.load(resp)
+              data=payload.get('EBOffices',{})
+              total=int(data.get('totalCount',0))
+              print('totalCount:',total,'field count:',len(data.get('field') or []))
+              if total<=0: raise SystemExit('No office data returned')
+          except urllib.error.HTTPError as e:
+              print('HTTP status:', e.code, 'Content-Type:',e.headers.get('Content-Type'))
+              raise SystemExit('API request unsuccessful') from None
+          except (OSError, ValueError) as e:
+              raise SystemExit('API request unsuccessful: '+type(e).__name__) from None
           PY
