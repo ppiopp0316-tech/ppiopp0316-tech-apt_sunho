@@ -10,7 +10,7 @@ streamlit_app.py 의 render_apartment_db() 안에서 사용합니다.
 CSS는 이 섹션들 안에서만 적용되고, 기존 화면에는 영향을 주지 않습니다.
 """
 import html
-from db_common import naver_search_url, naver_broker_search_url, naver_link_label
+from db_common import naver_search_url, naver_broker_search_url, naver_link_label, naver_search_term, NPAY_HOME
 
 import altair as alt
 import pandas as pd
@@ -414,6 +414,11 @@ def render_table(df: pd.DataFrame, context=()):
             name = (f'<a href="{name_url}" target="_blank" rel="noopener noreferrer" '
                     f'title="아파트 단지 검색">{_esc(row.name)} ↗</a>') if name_url else _esc(row.name)
             broker_link = (f'<a href="{broker_url}" target="_blank" rel="noopener noreferrer" title="{link_label}">중개 ↗</a>') if broker_url else ""
+            if raw_url == NPAY_HOME or row.naver_name == NPAY_HOME:
+                term = _esc(naver_search_term(row.name, row.sido, row.sigungu))
+                name += f'<div class="sub">직접 검색: {term}</div>'
+            if raw_url == NPAY_HOME:
+                broker_link = f'<a href="{broker_url}" target="_blank" rel="noopener noreferrer">직접 검색 ↗</a>'
             origin = _safe_url(row.origin)
             origin_link = f'<a href="{origin}" target="_blank" rel="noopener noreferrer">공식 원문</a>' if origin else ""
             tag = f'<span class="apt-tag" style="background:{bg};color:{fg}">{_esc(row.source)}</span>' if row.source else ""
