@@ -132,10 +132,8 @@ def filter_apartments(frame, sido='전체', year='전체', month='전체', minim
     return out
 
 
-def naver_search_url(name, sido='', sigungu=''):
-    # Npay /search?query= redirects to an unrelated default map. Until a
-    # complex ID is verified, use an actual location search with both region
-    # and name. Never guess a complex ID or a map centre.
+def naver_search_term(name, sido='', sigungu=''):
+    """Clean the search term without changing the displayed apartment name."""
     def clean(value):
         s = str(value if value is not None else '').strip()
         return '' if s.lower() in ('nan', 'none', '<na>', 'nat', '-') else s
@@ -155,17 +153,26 @@ def naver_search_url(name, sido='', sigungu=''):
         query = name
     else:
         query = ' '.join(dict.fromkeys(filter(None, (sido, sigungu, name))))
-    return 'https://map.naver.com/p/search/' + quote(query, safe='')
+    return query
+
+
+NPAY_HOME = 'https://fin.land.naver.com/'
+
+
+def naver_search_url(name, sido='', sigungu=''):
+    # No supported Npay keyword deep link has been verified. Open the actual
+    # Npay service rather than an unrelated map or a retired mobile route.
+    return NPAY_HOME
 
 
 def naver_broker_search_url(name, sido='', sigungu=''):
-    # For unregistered/future complexes, search actual broker businesses
-    # instead of sending the user to an unrelated Npay map centre.
-    return naver_search_url(name, sido, sigungu) + '%20' + quote('부동산', safe='')
+    return NPAY_HOME
 
 
 def naver_link_label(url):
-    return '주변 중개업소 검색' if str(url).startswith('https://map.naver.com/p/search/') else '네이버 부동산 중개 지도'
+    if str(url) == NPAY_HOME:
+        return '네이버페이 부동산에서 직접 검색'
+    return '네이버페이 부동산 중개 지도'
 
 
 def _valid_korea_coord(lat, lon):
