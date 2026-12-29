@@ -9,7 +9,7 @@ import streamlit.components.v1 as components
 from kic_sources import (EXTRA, BASIS, registry_frame, merge_registry, lookup_factory, lookup_permit, APIError)
 from apt_sections import render_charts, render_table, apartment_page, apartment_pager, render_broker_charts, render_kic_charts
 from db_common import (KIC_COLUMNS, SIDOS, normalize_sido, prepare_kic,
-                       filter_apartments, exclude_nonprivate_apartments, naver_search_url, naver_broker_search_url, naver_link_label, build_broker_coordinate_index, exact_broker_map_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
+                       filter_apartments, exclude_nonprivate_apartments, naver_search_url, naver_broker_search_url, naver_link_label, naver_search_term, NPAY_HOME, build_broker_coordinate_index, exact_broker_map_url, add_months, group_broker_buildings, group_broker_address_clusters, broker_related_building_names)
 
 BASE_DIR = Path(__file__).parent
 APT_MOVEIN_START = '2024-01'
@@ -642,6 +642,12 @@ NAVER_MAP_OVERRIDES = {
 NAVER_COMPLEX_OVERRIDES = {
     # 확인된 네이버 단지번호는 직접 단지 페이지로 연결.
     '영종오션파크모아엘가그랑데': '154081',
+    '강릉자이파인베뉴': '138788',
+    '이천진암지구우방아이유쉘메가하이브': '141523',
+    '이천우방아이유쉘메가하이브': '141523',
+    '화성봉담2지구c1블록중흥s클래스': '138268',
+    '봉담2지구c1블록중흥s클래스': '138268',
+    '중흥에스클래스에듀포레': '138268',
 }
 
 
@@ -664,41 +670,63 @@ def apartment_address_broker_url(address):
         return ''
 
 
+def verified_naver_apt_detail(row):
+    name = clean_apt_name(row.get('단지명', ''))
+    key = nname(name)
+    region = str(row.get('시군구', ''))
+    # Guard same/similar names in other cities (e.g. Yeongwol vs Paju).
+    required_city = {
+        '평촌엘프라우드': '안양',
+        '푸르지오라디우스파크': '성북',
+        '장위푸르지오라디우스파크': '성북',
+        '운정신도시제일풍경채그랑퍼스트': '파주',
+        '별하람마을1단지제일풍경채그랑퍼스트': '파주',
+        '영종오션파크모아엘가그랑데': '중구',
+        '강릉자이파인베뉴': '강릉',
+        '이천진암지구우방아이유쉘메가하이브': '이천',
+        '이천우방아이유쉘메가하이브': '이천',
+        '화성봉담2지구c1블록중흥s클래스': '화성',
+        '봉담2지구c1블록중흥s클래스': '화성',
+        '중흥에스클래스에듀포레': '화성',
+    }.get(key)
+    if required_city and required_city not in region:
+        return ''
+    detail = NAVER_DETAIL_OVERRIDES.get(key, '')
+    if detail:
+        return detail
+    complex_no = NAVER_COMPLEX_OVERRIDES.get(key, '')
+    return f'https://fin.land.naver.com/complexes/{complex_no}' if complex_no else ''
+
+
 def naver_apt_name_url(row):
-    return naver_search_url(clean_apt_name(row.get('단지명', '')), row.get('시도', ''), row.get('시군구', ''))
+    """Both PC and phone use Npay; no generic Naver Maps fallback."""
+    detail = verified_naver_apt_detail(row)
+    if detail:
+        return detail
+    address_url = apartment_address_broker_url(row.get('주소', ''))
+    if address_url:
+        return address_url.replace('showRealtors=true', 'showRealtors=false')
+    return NPAY_HOME
 
 
 def naver_apt_url(row):
-    """렌더링 중 외부 네이버 API 호출 없이 즉시 링크를 만든다.
-
-    카드마다 네이버 검색 API를 호출하면 최대 50회 외부 요청이 발생해
-    페이지 로딩이 크게 느려지므로, 확인된 complexNo 또는 상세 주소를
-    우선 사용하고, 동일주소의 공공 중개업소 좌표가 있으면 중개 지도로 보낸다.
-    위치 미확인 단지는 주변 중개업소 검색으로 보낸다.
-    """
+    """Use verified complex/coordinates for broker pins, otherwise Npay home."""
     name = clean_apt_name(row.get('단지명', ''))
     key = nname(name)
-
-    detail_url = NAVER_DETAIL_OVERRIDES.get(key, '')
-    if key in ('운정신도시제일풍경채그랑퍼스트', '별하람마을1단지제일풍경채그랑퍼스트') and '파주' not in str(row.get('시군구', '')):
-        detail_url = ''
-    if detail_url.startswith('https://fin.land.naver.com/complexes/'):
-        return detail_url + '?showRealtors=true&zoom=17'
-
-    map_url = NAVER_MAP_OVERRIDES.get(key, '')
-    if map_url:
-        return map_url
-
-    complex_no = NAVER_COMPLEX_OVERRIDES.get(key, '')
-    if complex_no:
-        return f'https://fin.land.naver.com/complexes/{complex_no}?showRealtors=true&zoom=17'
-
-    # A saved URL alone does not establish the correct apartment identity.
-    # Use only explicitly verified overrides, otherwise search by region/name.
+    detail = verified_naver_apt_detail(row)
+    if detail.startswith('https://fin.land.naver.com/complexes/'):
+        if key in NAVER_MAP_OVERRIDES:
+            return NAVER_MAP_OVERRIDES[key]
+        return detail + '?showRealtors=true&zoom=17'
     address_url = apartment_address_broker_url(row.get('주소', ''))
-    if address_url:
-        return address_url
-    return naver_broker_search_url(name, row.get('시도', ''), row.get('시군구', ''))
+    return address_url or NPAY_HOME
+
+
+def naver_apt_search_hint(row, url):
+    if url != NPAY_HOME:
+        return ''
+    term = naver_search_term(clean_apt_name(row.get('단지명', '')), row.get('시도', ''), row.get('시군구', ''))
+    return f'<div class="meta">네이버페이 직접 검색: {html.escape(term)}</div>'
 
 
 def dedup(f):
@@ -830,7 +858,7 @@ def render_apartment_db():
         kw = st.text_input('단지명/주소/시공사 검색', key='apt_kw')
     f = filter_apartments(df, sido, year, month, minhh, kw)
     st.subheader(f'검색 결과 · {len(f):,}개 단지')
-    st.caption('단지명은 아파트 검색, 중개업소 버튼은 네이버 부동산 중개 지도 또는 주변 중개업소 검색으로 연결됩니다.')
+    st.caption('단지명과 중개업소 링크는 PC·모바일 모두 네이버페이 부동산으로 연결됩니다. 단지번호·정확한 위치 미확인 시 표시된 검색어로 직접 검색해 주세요.')
     if f.empty and year != '전체' and int(year) < date.today().year:
         st.info('해당 검색 조건에서 확인된 과거 입주 자료가 없습니다. 공식 데이터 갱신 또는 검색 조건 변경 후 다시 확인해 주세요.')
     render_charts(f)
@@ -848,7 +876,8 @@ def render_apartment_db():
                 f"<div class='apt-card'><div class='movein'>{number:,}번 · 📅 {r['입주예정월']} 입주예정</div>"
                 f"<div class='apt-name'><a href='{html.escape(name_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
                 f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div>"
-                f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{link_label} ↗</a></div>",
+                f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{link_label} ↗</a>"
+                f"{naver_apt_search_hint(r, naver_url if naver_url == NPAY_HOME else name_url)}</div>",
                 unsafe_allow_html=True
             )
             if r.get('원문'):
@@ -1542,10 +1571,11 @@ def render_home_apartment_list(df, today, until, incomplete):
             url = html.escape(raw_url, quote=True)
             name_url = html.escape(naver_apt_name_url(row), quote=True)
             name = html.escape(str(row['단지명']))
+            search_hint = naver_apt_search_hint(row, raw_url if raw_url == NPAY_HOME else naver_apt_name_url(row))
             region = html.escape(str(row['시도']) + ' ' + str(row['시군구']))
             month = html.escape(str(row['입주예정월']))
-            cards.append(f'<article><div class="apt-name">{i}. <a href="{name_url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a></article>')
-            rows.append(f'<tr><td>{i}</td><td><a href="{name_url}" title="아파트 단지 검색" target="_blank" rel="noopener noreferrer">{name}</a></td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td><a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">중개 ↗</a></td></tr>')
+            cards.append(f'<article><div class="apt-name">{i}. <a href="{name_url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a>{search_hint}</article>')
+            rows.append(f'<tr><td>{i}</td><td><a href="{name_url}" title="아파트 단지 검색" target="_blank" rel="noopener noreferrer">{name}</a>{search_hint}</td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td><a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">{link_label if raw_url == NPAY_HOME else "중개"} ↗</a></td></tr>')
         st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #303956;border-radius:12px;padding:10px;background:#151E3A"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th><th>중개</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
         st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
     st.caption(f'{today} ~ {until} · 월 단위 자료는 해당 기간과 겹치는 입주예정월을 포함합니다.' + (' · 일부 출처 연결 실패: 확보 자료 기준' if incomplete else ' · 확보 자료 기준'))
