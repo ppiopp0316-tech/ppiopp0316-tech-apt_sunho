@@ -171,7 +171,9 @@ def naver_broker_search_url(name, sido='', sigungu=''):
 
 def naver_link_label(url):
     if str(url) == NPAY_HOME:
-        return '네이버페이 부동산에서 직접 검색'
+        return '단지 직접 링크 미확인'
+    if str(url).startswith('https://pre.land.naver.com/complexes/'):
+        return '분양·입주 상세'
     return '네이버페이 부동산 중개 지도'
 
 
