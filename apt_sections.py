@@ -56,7 +56,7 @@ _CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
-.st-key-broker_monthly, .st-key-broker_region, .st-key-kic_monthly, .st-key-kic_region {{
+.st-key-broker_monthly, .st-key-broker_region, .st-key-kic_chart_monthly, .st-key-kic_chart_region {{
   background:#151E3A; border:1px solid #303956; border-radius:14px; padding:22px;
   color:#EEEFF7;
 }}
@@ -64,7 +64,7 @@ _CSS = f"""
 .st-key-apt_monthly, .st-key-apt_region, .st-key-apt_table,
 .st-key-apt_monthly *, .st-key-apt_region *, .st-key-apt_table *,
 .st-key-broker_monthly, .st-key-broker_region, .st-key-broker_monthly *, .st-key-broker_region *,
-.st-key-kic_monthly, .st-key-kic_region, .st-key-kic_monthly *, .st-key-kic_region * {{
+.st-key-kic_chart_monthly, .st-key-kic_chart_region, .st-key-kic_chart_monthly *, .st-key-kic_chart_region * {{
   font-family:'IBM Plex Sans KR', sans-serif;
 }}
 .st-key-apt_monthly .apt-mono, .st-key-apt_region .apt-mono, .st-key-apt_table .apt-mono {{
@@ -311,7 +311,7 @@ def render_kic_charts(df):
         counts["일정월"] = counts["일정월"].str[2:].str.replace("-", ".", regex=False)
     region = df["시도"].fillna("").map(lambda v: SIDO_SHORT.get(v, v or "미확인")).value_counts()
     left, right = st.columns([2, 1], gap="small")
-    with left, st.container(key="kic_monthly"):
+    with left, st.container(key="kic_chart_monthly"):
         st.markdown('<h3 class="apt-h2">월별 입주·준공 예정 센터</h3>', unsafe_allow_html=True)
         if counts.empty:
             st.caption("확인된 월별 일정이 없습니다.")
@@ -323,7 +323,7 @@ def render_kic_charts(df):
                                 legend=alt.Legend(title=None, orient="top", labelColor="#B9C0D6")),
                 tooltip=["일정월:N", "구분:N", "센터 수:Q"])
             st.altair_chart(chart.properties(height=260).configure_view(strokeWidth=0).configure(background="#151E3A", axis={"titleColor": "#D5D8E9", "labelColor": "#B9C0D6"}, legend={"labelColor": "#B9C0D6", "titleColor": "#D5D8E9"}), width="stretch", theme=None)
-    with right, st.container(key="kic_region"):
+    with right, st.container(key="kic_chart_region"):
         st.markdown('<h3 class="apt-h2">시·도별 조회 센터</h3>', unsafe_allow_html=True)
         total = int(region.sum())
         if not total:
