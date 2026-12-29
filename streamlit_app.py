@@ -627,6 +627,28 @@ def clean_apt_name(v):
 NAVER_DETAIL_OVERRIDES = {
     # 네이버 분양·입주예정 검색 결과에서 확인한 실제 단지 상세 주소.
     '평촌엘프라우드': 'https://fin.land.naver.com/complexes/144023',
+    '수원당수지구d3블록사전청약': 'https://pre.land.naver.com/complexes/6026711/9045992',
+    '수원당수지구d3블록': 'https://pre.land.naver.com/complexes/6026711/9045992',
+    '엘리프한신더휴수원d3블록': 'https://pre.land.naver.com/complexes/6026711/9045992',
+    '힐스테이트중외공원2블록': 'https://pre.land.naver.com/complexes/6027385/9040789',
+    '힐스테이트중외공원3블록': 'https://pre.land.naver.com/complexes/6027386/9040790',
+    '해링턴마레': 'https://pre.land.naver.com/complexes/6027261/9040228',
+    '군산레이크시티아이파크': 'https://pre.land.naver.com/complexes/6027236/9040147',
+    '더샵탕정인피니티시티': 'https://pre.land.naver.com/complexes/6027334/9040525',
+    '더샵탕정인피니티시티2차': 'https://pre.land.naver.com/complexes/6027454/9041027',
+    '더샵탕정인피니티시티3차': 'https://pre.land.naver.com/complexes/6027728/9042532',
+    '보령엘리체헤리티지': 'https://pre.land.naver.com/complexes/6027319/9040509',
+    '지제역반도체밸리쌍용더플래티넘': 'https://pre.land.naver.com/complexes/6027315/9040506',
+    '평택브레인시티5bl대광로제비앙그랜드센텀': 'https://pre.land.naver.com/complexes/6027377/9040779',
+    '평택브레인시티대광로제비앙그랜드센텀': 'https://pre.land.naver.com/complexes/6027377/9040779',
+    '위파크안동호반': 'https://pre.land.naver.com/complexes/6027263/9040276',
+    '광주선운2지구예다음사전청약': 'https://fin.land.naver.com/complexes/170857',
+    '선운2지구예다음퍼스티지': 'https://fin.land.naver.com/complexes/170857',
+    '더샵광양레이크센텀1회차': 'https://pre.land.naver.com/complexes/6027373/9040773',
+    '더샵광양레이크센텀2회차': 'https://pre.land.naver.com/complexes/6027995/9044375',
+    '에코시티더샵4차': 'https://pre.land.naver.com/complexes/6021800/9024877',
+    '신영지웰푸르지오테크노폴리스센트럴': 'https://pre.land.naver.com/complexes/6026971/9038462',
+    '청주가경아이파크6단지': 'https://pre.land.naver.com/complexes/6027287/9040445',
     '고양장항제일풍경채': 'https://pre.land.naver.com/complexes/6027306/9040494',
     '회천중앙역로제비앙그랜드센텀': 'https://pre.land.naver.com/complexes/6027928/9043761',
     '인천연희공원호반써밋파크에디션': 'https://pre.land.naver.com/complexes/6027111/9039589',
@@ -681,6 +703,28 @@ def verified_naver_apt_detail(row):
     # Guard same/similar names in other cities (e.g. Yeongwol vs Paju).
     required_city = {
         '평촌엘프라우드': '안양',
+        '수원당수지구d3블록사전청약': '수원',
+        '수원당수지구d3블록': '수원',
+        '엘리프한신더휴수원d3블록': '수원',
+        '힐스테이트중외공원2블록': '북구',
+        '힐스테이트중외공원3블록': '북구',
+        '해링턴마레': '남구',
+        '군산레이크시티아이파크': '군산',
+        '더샵탕정인피니티시티': '아산',
+        '더샵탕정인피니티시티2차': '아산',
+        '더샵탕정인피니티시티3차': '아산',
+        '보령엘리체헤리티지': '보령',
+        '지제역반도체밸리쌍용더플래티넘': '평택',
+        '평택브레인시티5bl대광로제비앙그랜드센텀': '평택',
+        '평택브레인시티대광로제비앙그랜드센텀': '평택',
+        '위파크안동호반': '안동',
+        '광주선운2지구예다음사전청약': '광산',
+        '선운2지구예다음퍼스티지': '광산',
+        '더샵광양레이크센텀1회차': '광양',
+        '더샵광양레이크센텀2회차': '광양',
+        '에코시티더샵4차': '전주',
+        '신영지웰푸르지오테크노폴리스센트럴': '청주',
+        '청주가경아이파크6단지': '청주',
         '고양장항제일풍경채': '고양',
         '회천중앙역로제비앙그랜드센텀': '양주',
         '익산부송아이파크': '익산',
@@ -697,6 +741,11 @@ def verified_naver_apt_detail(row):
         '중흥에스클래스에듀포레': '화성',
     }.get(key)
     if key == '인천연희공원호반써밋파크에디션' and '인천' not in str(row.get('시도', '')):
+        return ''
+    if key.startswith('힐스테이트중외공원') or key in ('광주선운2지구예다음사전청약', '선운2지구예다음퍼스티지'):
+        if '광주' not in str(row.get('시도', '')):
+            return ''
+    if key == '해링턴마레' and '부산' not in str(row.get('시도', '')):
         return ''
     if required_city and required_city not in region:
         return ''
@@ -728,14 +777,13 @@ def naver_apt_url(row):
             return NAVER_MAP_OVERRIDES[key]
         return detail + '?showRealtors=true&zoom=17'
     address_url = apartment_address_broker_url(row.get('주소', ''))
-    return address_url or NPAY_HOME
+    return address_url or detail or NPAY_HOME
 
 
 def naver_apt_search_hint(row, url):
     if url != NPAY_HOME:
         return ''
-    term = naver_search_term(clean_apt_name(row.get('단지명', '')), row.get('시도', ''), row.get('시군구', ''))
-    return f'<div class="meta">네이버페이 직접 검색: {html.escape(term)}</div>'
+    return '<div class="meta">네이버페이 단지 링크 확인 중</div>'
 
 
 def dedup(f):
@@ -867,7 +915,7 @@ def render_apartment_db():
         kw = st.text_input('단지명/주소/시공사 검색', key='apt_kw')
     f = filter_apartments(df, sido, year, month, minhh, kw)
     st.subheader(f'검색 결과 · {len(f):,}개 단지')
-    st.caption('단지명과 중개업소 링크는 PC·모바일 모두 네이버페이 부동산으로 연결됩니다. 단지번호·정확한 위치 미확인 시 표시된 검색어로 직접 검색해 주세요.')
+    st.caption('단지명은 확인된 네이버페이 부동산 단지 상세로 연결됩니다. 중개사 주소가 아직 없으면 분양·입주 상세를 표시하며, 미확인 단지는 별도로 표시합니다.')
     if f.empty and year != '전체' and int(year) < date.today().year:
         st.info('해당 검색 조건에서 확인된 과거 입주 자료가 없습니다. 공식 데이터 갱신 또는 검색 조건 변경 후 다시 확인해 주세요.')
     render_charts(f)
@@ -881,11 +929,14 @@ def render_apartment_db():
             name_url = naver_apt_name_url(r)
             naver_url = naver_apt_url(r)
             link_label = naver_link_label(naver_url)
+            safe_name = html.escape(str(r['단지명']))
+            name_html = safe_name if name_url == NPAY_HOME else f"<a href='{html.escape(name_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{safe_name}</a>"
+            broker_html = '' if naver_url == NPAY_HOME else f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{link_label} ↗</a>"
             st.markdown(
                 f"<div class='apt-card'><div class='movein'>{number:,}번 · 📅 {r['입주예정월']} 입주예정</div>"
-                f"<div class='apt-name'><a href='{html.escape(name_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{html.escape(str(r['단지명']))}</a></div>"
+                f"<div class='apt-name'>{name_html}</div>"
                 f"<div class='meta'>📍 {html.escape(str(r['시도']))} {html.escape(str(r['시군구']))}<br>🏠 {int(r['세대수']):,}세대<br>🏗️ {html.escape(str(r['시공사']))}<br>🔎 {html.escape(str(r['출처']))} · {html.escape(str(r['검증상태']))}</div>"
-                f"<a class='apt-naver-link' href='{html.escape(naver_url, quote=True)}' target='_blank' rel='noopener noreferrer'>{link_label} ↗</a>"
+                f"{broker_html}"
                 f"{naver_apt_search_hint(r, naver_url if naver_url == NPAY_HOME else name_url)}</div>",
                 unsafe_allow_html=True
             )
@@ -1580,11 +1631,14 @@ def render_home_apartment_list(df, today, until, incomplete):
             url = html.escape(raw_url, quote=True)
             name_url = html.escape(naver_apt_name_url(row), quote=True)
             name = html.escape(str(row['단지명']))
+            name_html = name if name_url == NPAY_HOME else f'<a href="{name_url}" title="네이버페이 단지 상세" target="_blank" rel="noopener noreferrer">{name}</a>'
+            broker_html = '' if raw_url == NPAY_HOME else f'<a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a>'
+            broker_table = '' if raw_url == NPAY_HOME else f'<a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">{link_label if raw_url.startswith("https://pre.land.") else "중개"} ↗</a>'
             search_hint = naver_apt_search_hint(row, raw_url if raw_url == NPAY_HOME else naver_apt_name_url(row))
             region = html.escape(str(row['시도']) + ' ' + str(row['시군구']))
             month = html.escape(str(row['입주예정월']))
-            cards.append(f'<article><div class="apt-name">{i}. <a href="{name_url}" target="_blank" rel="noopener noreferrer">{name}</a></div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div><a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a>{search_hint}</article>')
-            rows.append(f'<tr><td>{i}</td><td><a href="{name_url}" title="아파트 단지 검색" target="_blank" rel="noopener noreferrer">{name}</a>{search_hint}</td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td><a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">{link_label if raw_url == NPAY_HOME else "중개"} ↗</a></td></tr>')
+            cards.append(f'<article><div class="apt-name">{i}. {name_html}</div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div>{broker_html}{search_hint}</article>')
+            rows.append(f'<tr><td>{i}</td><td>{name_html}{search_hint}</td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td>{broker_table}</td></tr>')
         st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #303956;border-radius:12px;padding:10px;background:#151E3A"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th><th>중개</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
         st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
     st.caption(f'{today} ~ {until} · 월 단위 자료는 해당 기간과 겹치는 입주예정월을 포함합니다.' + (' · 일부 출처 연결 실패: 확보 자료 기준' if incomplete else ' · 확보 자료 기준'))
