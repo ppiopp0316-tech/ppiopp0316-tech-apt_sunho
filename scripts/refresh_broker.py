@@ -9,6 +9,36 @@ from urllib.parse import unquote
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+
+def make_session():
+    session = requests.Session()
+    retry = Retry(total=3, connect=3, read=3, status=3,
+                  backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504),
+                  allowed_methods=frozenset({'GET'}), respect_retry_after_header=True)
+    session.mount('https://', HTTPAdapter(max_retries=retry))
+    return session
+
+
+def latest_date(frame, column, today=None):
+    if column not in frame:
+        return None
+    today = today or pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None).normalize()
+    # yyyy-mm-dd and yyyymmdd are both supplied by local authorities.
+    dates = pd.to_datetime(frame[column].astype(str), errors='coerce', format='mixed')
+    dates = dates[dates.between(pd.Timestamp('1980-01-01'), today)]
+    return dates.max().strftime('%Y-%m-%d') if not dates.empty else None
+
+
+def validate_snapshot(previous, incoming):
+    if len(previous) and len(incoming) < len(previous) * 0.9:
+        raise RuntimeError('기존 DB 대비 데이터가 10% 넘게 감소했습니다.')
+    for column in ('데이터기준일자', '개설등록일자'):
+        old, new = latest_date(previous, column), latest_date(incoming, column)
+        if old and (not new or new < old):
+            raise RuntimeError(f'{column} 최신일 역행: {old} → {new or "미확인"}; 마지막 정상 DB 보존')
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "broker_offices.csv.gz"
@@ -37,23 +67,27 @@ def main():
     if not key:
         raise RuntimeError("API 인증키가 없습니다.")
 
-    session = requests.Session()
+    session = make_session()
     rows = []
     total = None
 
     for page in range(1, 1001):
-        response = session.get(
-            API_URL,
-            params={
-                "serviceKey": unquote(key),
-                "pageNo": page,
-                "numOfRows": PAGE_SIZE,
-                "type": "json",
-            },
-            timeout=90,
-        )
-        response.raise_for_status()
-        data = response.json()
+        try:
+            response = session.get(
+                API_URL,
+                params={
+                    "serviceKey": unquote(key),
+                    "pageNo": page,
+                    "numOfRows": PAGE_SIZE,
+                    "type": "json",
+                },
+                timeout=(20, 60),
+            )
+            response.raise_for_status()
+            data = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            # Do not leak authentication keys in error URLs or chained traceback.
+            raise RuntimeError(f'API {page}페이지 수집 실패 ({type(exc).__name__}); 마지막 정상 DB 보존') from None
 
         body = data.get("body")
         if body is None:
@@ -137,13 +171,8 @@ def main():
     print(f"전체 원본 행 유지: {len(df):,}건")
 
     if OUTPUT.exists():
-        with gzip.open(OUTPUT, "rt", encoding="utf-8-sig") as f:
-            previous_count = sum(1 for _ in f) - 1
-
-        if previous_count > 0 and len(df) < previous_count * 0.9:
-            raise RuntimeError(
-                "기존 DB 대비 데이터가 10% 넘게 감소했습니다."
-            )
+        previous = pd.read_csv(OUTPUT, encoding="utf-8-sig", dtype=str, low_memory=False)
+        validate_snapshot(previous, df)
 
     buffer = io.StringIO()
     df.to_csv(buffer, index=False)
@@ -160,6 +189,8 @@ def main():
         "raw_rows": len(df),
         "api_total_count": total,
         "columns": list(df.columns),
+        "latest_registration_date": latest_date(df, "개설등록일자"),
+        "latest_source_date": latest_date(df, "데이터기준일자"),
     }
 
     temp_output = OUTPUT.with_name(OUTPUT.name + ".tmp")

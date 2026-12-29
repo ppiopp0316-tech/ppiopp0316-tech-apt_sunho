@@ -3,6 +3,11 @@ name: 신규 부동산 DB 자동 갱신
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/refresh_broker.py'
+      - '.github/workflows/broker_daily_refresh.yml'
   schedule:
     - cron: '30 0 * * *'
 
@@ -30,6 +35,9 @@ jobs:
       - name: 필요한 라이브러리 설치
         run: pip install requests pandas
 
+      - name: 자동 갱신 안전 검사
+        run: python -m unittest discover -s tests -p 'test_broker_refresh.py'
+
       - name: 신규 부동산 데이터 수집
         env:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
@@ -42,5 +50,6 @@ jobs:
           git add broker_offices.csv.gz broker_source_meta.json
           if ! git diff --cached --quiet; then
             git commit -m "Auto refresh broker offices DB"
+            git pull --rebase origin main
             git push
           fi

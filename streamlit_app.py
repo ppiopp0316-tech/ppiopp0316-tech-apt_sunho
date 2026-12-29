@@ -1114,6 +1114,21 @@ def render_broker_db():
         latest_data_date = pd.to_datetime(df['데이터기준일자'], errors='coerce', format='mixed').max()
         latest_data_date = latest_data_date.strftime('%Y-%m-%d') if pd.notna(latest_data_date) else ''
 
+    today_date = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None).normalize()
+    latest_registered = df.loc[df['개설등록일자_dt'].le(today_date), '개설등록일자_dt'].max()
+    latest_registered_text = latest_registered.strftime('%Y-%m-%d') if pd.notna(latest_registered) else '미확인'
+    collected = '미확인'
+    if uploaded is None and source_name == '공공데이터포털 공식 자료 · 자동 갱신본':
+        try:
+            raw_meta = json.loads((BASE_DIR / 'broker_source_meta.json').read_text(encoding='utf-8'))
+            collected = pd.Timestamp(raw_meta['retrieved_at']).tz_convert('Asia/Seoul').strftime('%Y-%m-%d %H:%M')
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    st.caption(f'마지막 수집(KST): {collected} · 원천자료 최신 기준일: {latest_data_date or "미확인"} · 최신 개설등록일: {latest_registered_text}')
+    if pd.notna(latest_registered) and (today_date - latest_registered).days >= 7:
+        st.warning(f'최신 확인 등록일이 {(today_date - latest_registered).days}일 전입니다. 원천자료 반영 지연으로 이후 신규 업체가 누락될 수 있습니다. 0건은 원천자료 내 확인 건수입니다.')
+    if collected != '미확인' and (today_date - pd.Timestamp(collected).normalize()).days >= 2:
+        st.warning('마지막 정상 수집 이후 2일 이상 경과했습니다. 자동 갱신 상태를 확인해 주세요.')
     stats, recent = broker_area_stats(df, int(days), int(min_count))
     if building_mode:
         building_stats, building_details = cached_broker_buildings(recent, int(min_count), strict_rooms)
@@ -1125,7 +1140,7 @@ def render_broker_db():
         c3.metric(f'{min_count}곳 이상 신규 주소지', f'{len(building_stats):,}곳')
     else:
         c3.metric(f'{min_count}개 이상 지역', f'{len(stats):,}곳')
-    c4.metric('오늘 등록일인 업체', f"{(df['개설등록일자_dt'] == today_ts).sum():,}개")
+    c4.metric('오늘 등록 확인(수집 자료)', f"{(df['개설등록일자_dt'] == today_ts).sum():,}개")
     render_broker_charts(recent, today_ts, int(days))
 
     if building_mode:
