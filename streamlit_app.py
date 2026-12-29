@@ -995,6 +995,24 @@ def load_local_broker_file(path_str, mtime_ns):
     return normalize_broker_df(raw)
 
 
+@st.cache_data(show_spinner=False, max_entries=2)
+def enrich_broker_snapshot(frame, baseline):
+    # The official national CSV omits all telephone numbers; preserve the
+    # previously verified contact/coordinate fields only on exact office matches.
+    result = frame.copy()
+    keys = ['개설등록번호','중개사무소명','소재지도로명주소']
+    def key(df):
+        return df[keys].fillna('').astype(str).apply(lambda c: c.str.replace(r'\s+','',regex=True)).agg('|'.join,axis=1)
+    old = baseline.assign(_match=key(baseline))
+    old = old[old['소재지도로명주소'].ne('') & old['개설등록번호'].ne('')]
+    old = old[~old['_match'].duplicated(keep=False)].set_index('_match')
+    ids = key(result)
+    for col in ('전화번호','위도','경도','개업공인중개사종별구분'):
+        if col in old and col in result:
+            value = ids.map(old[col]).fillna('')
+            result[col] = result[col].where(result[col].notna() & result[col].astype(str).str.strip().ne(''),value)
+    return result
+
 def load_broker_source(uploaded=None):
     # 우선순위: 화면 업로드 > Secrets URL > 프로젝트 내 broker_offices.csv
     if uploaded is not None:
@@ -1012,9 +1030,11 @@ def load_broker_source(uploaded=None):
             bmeta = json.loads(bpath.read_text(encoding='utf-8')) if bpath.exists() else {}
             vdate = vmeta.get('latest_registration_date') or ''
             bdate = bmeta.get('latest_registration_date') or ''
-            if vdate and vdate >= bdate and len(vmeta.get('region_counts', {})) == 17:
+            if vdate and vdate >= bdate and set(vmeta.get('region_counts', {})) == {'11','12','26','27','28','30','31','36','41','43','44','47','48','50','51','52'}:
                 df = load_local_broker_file(str(BROKER_VWORLD_PATH), BROKER_VWORLD_PATH.stat().st_mtime_ns)
                 if len(df) >= 50000:
+                    if BROKER_LOCAL_PATH.exists():
+                        df = enrich_broker_snapshot(df, load_local_broker_file(str(BROKER_LOCAL_PATH), BROKER_LOCAL_PATH.stat().st_mtime_ns))
                     return df, BROKER_VWORLD_SOURCE
         except (OSError, ValueError, KeyError, TypeError):
             pass
@@ -1088,7 +1108,9 @@ def render_broker_notes(source_name, show_meta, df=None, valid_dates=0, latest_d
     if meta_path.exists() and show_meta and source_name in (BROKER_BASE_SOURCE, BROKER_VWORLD_SOURCE):
         meta = json.loads(meta_path.read_text(encoding='utf-8'))
         if source_name == BROKER_VWORLD_SOURCE:
-            st.caption(f"브이월드 17개 시도 영업중 사무소 {meta['raw_rows']:,}건 · 지자체 자료 반영에 시차가 있을 수 있습니다.")
+            st.caption(f"브이월드 16개 광역 지자체 영업중 사무소 {meta['raw_rows']:,}건 · 지자체 자료 반영에 시차가 있을 수 있습니다.")
+            if meta.get("ingestion") == "official_csv_upload":
+                st.caption("공식 전국 CSV 반영본 · 자동 API 갱신 연결 검증 중")
         else:
             st.caption(f"공공데이터포털 수집 자료 {meta['raw_rows']:,}건 · 등록·폐업 변동의 실시간 자료가 아닙니다.")
         st.caption('수집일: ' + meta['retrieved_at'] + ' · 출처: ' + meta['url'])

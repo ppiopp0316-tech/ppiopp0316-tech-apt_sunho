@@ -1,0 +1,31 @@
+{
+  "source": "국토교통부 브이월드 전국 부동산중개업사무소 CSV",
+  "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=11",
+  "retrieved_at": "2026-12-29T07:06:25.481228+00:00",
+  "raw_rows": 105040,
+  "api_total_count": 105740,
+  "region_counts": {
+    "11": 25154,
+    "12": 5404,
+    "26": 6770,
+    "27": 4574,
+    "28": 5929,
+    "30": 2945,
+    "31": 1947,
+    "36": 1036,
+    "41": 29628,
+    "43": 2691,
+    "44": 3826,
+    "47": 3557,
+    "48": 5494,
+    "50": 1681,
+    "51": 2167,
+    "52": 2937
+  },
+  "latest_registration_date": "2026-12-22",
+  "latest_source_date": "2026-12-22",
+  "coverage": "16개 광역 지자체 영업중",
+  "ingestion": "official_csv_upload",
+  "source_filename": "AL_D171_00_20261221(1).csv",
+  "sha256": "d78cf2a88dc397b6360c8bf12d49cf8ef2257cb9c8fcf7e9199c684433a9b39c"
+}

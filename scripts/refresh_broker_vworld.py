@@ -16,7 +16,7 @@ META = ROOT / 'broker_vworld_meta.json'
 BASE = ROOT / 'broker_offices.csv.gz'
 URL = 'https://api.vworld.kr/ned/data/getEBOfficeInfo'
 DOMAIN = 'https://apt-sunho.onrender.com'
-REGIONS = ('11','26','27','28','29','30','31','36','41','43','44','46','47','48','50','51','52')
+REGIONS = ('11','12','26','27','28','30','31','36','41','43','44','47','48','50','51','52')
 PAGE_SIZE = 1000
 
 def parse_page(payload):
@@ -121,7 +121,7 @@ def main():
     if len(out) < max(50000, len(baseline)*.90):
         raise RuntimeError('전국 영업중 사무소 수가 안전 기준 미달')
     if set(out['지역코드'].str[:2]) != set(REGIONS):
-        raise RuntimeError('17개 시도 영업중 데이터 확인 실패')
+        raise RuntimeError('16개 광역 지자체 영업중 데이터 확인 실패')
     out = enrich(out,baseline)
     validate_snapshot(baseline,out)
     if OUTPUT.exists():
@@ -131,7 +131,7 @@ def main():
         'url':URL,'retrieved_at':datetime.now(timezone.utc).isoformat(),
         'raw_rows':len(out),'api_total_count':len(rows),'region_counts':counts,
         'latest_registration_date':latest_date(out,'개설등록일자'),
-        'latest_source_date':latest_date(out,'데이터기준일자'),'coverage':'17개 시도 영업중'}
+        'latest_source_date':latest_date(out,'데이터기준일자'),'coverage':'16개 광역 지자체 영업중'}
     if not meta['latest_registration_date'] or not meta['latest_source_date']:
         raise RuntimeError('등록일 또는 기준일 확인 실패')
     tmp = OUTPUT.with_suffix('.tmp')
