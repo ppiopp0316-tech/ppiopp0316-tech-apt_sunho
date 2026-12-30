@@ -300,6 +300,10 @@ def configure_page():
     .home-apt-mobile{display:none;}
     .home-apt-desktop th,.home-apt-desktop td{color:#E1E3F0!important;text-align:left;}
     .home-apt-desktop a,.home-apt-desktop a:visited{color:#D6D4F1!important;}
+    .home-apt-desktop .home-npay,.home-apt-mobile .home-npay{display:inline-block;color:#D6D4F1!important;font-size:12px;font-weight:650;text-decoration:none!important;border:1px solid #535C91;border-radius:7px;padding:5px 9px;white-space:nowrap;line-height:1.4;}
+    .home-apt-desktop .home-npay{margin-top:5px;}
+    .home-apt-mobile .home-npay{font-size:14px;padding:9px 12px;margin-top:8px;}
+    .home-apt-desktop .home-npay:hover,.home-apt-mobile .home-npay:hover{background:#30365D!important;}
     .st-key-home_primary button[kind="primary"]{background:#30365D!important;border-color:#B4B3E2!important;color:#F0EFF7!important;}
     @media(max-width:820px){
       .home-heading{font-size:28px!important;}
@@ -1631,14 +1635,17 @@ def render_home_apartment_list(df, today, until, incomplete):
             url = html.escape(raw_url, quote=True)
             name_url = html.escape(naver_apt_name_url(row), quote=True)
             name = html.escape(str(row['단지명']))
-            name_html = name if name_url == NPAY_HOME else f'<a href="{name_url}" title="네이버페이 단지 상세" target="_blank" rel="noopener noreferrer">{name}</a>'
-            broker_html = '' if raw_url == NPAY_HOME else f'<a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a>'
-            broker_table = '' if raw_url == NPAY_HOME else f'<a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">{link_label if raw_url.startswith("https://pre.land.") else "중개"} ↗</a>'
-            search_hint = naver_apt_search_hint(row, raw_url if raw_url == NPAY_HOME else naver_apt_name_url(row))
+            detail_verified = name_url != NPAY_HOME
+            name_html = name if not detail_verified else f'<a href="{name_url}" title="네이버페이 부동산 바로가기" target="_blank" rel="noopener noreferrer">{name} ↗</a>'
+            npay_button = '' if not detail_verified else f'<a class="home-npay" href="{name_url}" target="_blank" rel="noopener noreferrer">Npay 부동산 ↗</a>'
+            # Do not show a second, misleading "중개" button for a pre-sale detail.
+            broker_html = '' if raw_url == NPAY_HOME or raw_url.startswith('https://pre.land.') else f'<a class="apt-map" href="{url}" target="_blank" rel="noopener noreferrer">중개 지도 ↗</a>'
+            broker_table = '' if raw_url == NPAY_HOME or raw_url.startswith('https://pre.land.') else f'<a href="{url}" title="{link_label}" target="_blank" rel="noopener noreferrer">중개 지도 ↗</a>'
+            search_hint = naver_apt_search_hint(row, NPAY_HOME if not detail_verified else naver_apt_name_url(row))
             region = html.escape(str(row['시도']) + ' ' + str(row['시군구']))
             month = html.escape(str(row['입주예정월']))
-            cards.append(f'<article><div class="apt-name">{i}. {name_html}</div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div>{broker_html}{search_hint}</article>')
-            rows.append(f'<tr><td>{i}</td><td>{name_html}{search_hint}</td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td>{broker_table}</td></tr>')
+            cards.append(f'<article><div class="apt-name">{i}. {name_html}</div><div class="apt-meta">{region} · {int(row["세대수"]):,}세대<br>{month} 입주 예정</div>{npay_button} {broker_html}{search_hint}</article>')
+            rows.append(f'<tr><td>{i}</td><td>{name_html}<div>{npay_button}</div>{search_hint}</td><td>{region}</td><td>{int(row["세대수"]):,}</td><td>{month}</td><td>입주 예정</td><td>{broker_table}</td></tr>')
         st.markdown('<div class="home-apt-desktop" style="overflow-x:auto;border:1px solid #303956;border-radius:12px;padding:10px;background:#151E3A"><table style="width:100%;min-width:650px;font-size:14px"><thead><tr><th>순번</th><th>단지명</th><th>지역</th><th>세대수</th><th>입주예정월</th><th>상태</th><th>중개</th></tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>', unsafe_allow_html=True)
         st.markdown('<div class="home-apt-mobile">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
     st.caption(f'{today} ~ {until} · 월 단위 자료는 해당 기간과 겹치는 입주예정월을 포함합니다.' + (' · 일부 출처 연결 실패: 확보 자료 기준' if incomplete else ' · 확보 자료 기준'))
