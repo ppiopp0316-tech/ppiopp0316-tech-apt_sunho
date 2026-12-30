@@ -21,8 +21,11 @@ def main():
         raise SystemExit(f'VWorld HTTP {e.code}') from None
     except (OSError, ValueError) as e:
         raise SystemExit(f'VWorld connection failure: {type(e).__name__}') from None
-    body = payload.get('EBOffices', {})
+    body = next((payload[name] for name in ('EDOffices','EBOffices','response')
+                 if isinstance(payload.get(name), dict)), {})
     fields = body.get('field') or []
+    if isinstance(fields, dict):
+        fields = [fields]
     total = int(body.get('totalCount') or 0)
     if total <= 0 or not isinstance(fields, list) or not fields:
         raise SystemExit('VWorld no usable records returned')

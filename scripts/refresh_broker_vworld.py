@@ -16,16 +16,30 @@ META = ROOT / 'broker_vworld_meta.json'
 BASE = ROOT / 'broker_offices.csv.gz'
 URL = 'https://api.vworld.kr/ned/data/getEBOfficeInfo'
 DOMAIN = 'https://apt-sunho.onrender.com'
+# Live API verified on 2026-12-30: codes 29 and 46 return zero;
+# code 12 returns 5,403. Keep the API's 16 nonempty regional partitions.
 REGIONS = ('11','12','26','27','28','30','31','36','41','43','44','47','48','50','51','52')
 PAGE_SIZE = 1000
 
 def parse_page(payload):
-    body = payload.get('EBOffices') if isinstance(payload, dict) else None
-    if not isinstance(body, dict):
-        raise RuntimeError('VWorld 응답 EBOffices 누락')
+    # The live service returns EDOffices for successful data and response for
+    # empty results or errors. Retain EBOffices for older response variants.
+    body = None
+    if isinstance(payload, dict):
+        for name in ('EDOffices', 'EBOffices', 'response'):
+            if isinstance(payload.get(name), dict):
+                body = payload[name]
+                break
+    if body is None:
+        raise RuntimeError('VWorld 응답 구조 누락')
+    error = body.get('error')
     code = str(body.get('resultCode') or '').strip()
-    if code not in ('','0','00','000','SUCCESS'):
-        raise RuntimeError('VWorld API 오류 응답')
+    if isinstance(error, dict):
+        code = str(error.get('code') or code).strip()
+    if error or code not in ('','0','00','000','SUCCESS'):
+        # Only a restricted error identifier is safe to log (never the URL/key).
+        safe_code = code if re.fullmatch(r'[A-Z_]{2,64}|[0-9]{1,8}', code) else 'UNKNOWN'
+        raise RuntimeError(f'VWorld API 오류 응답 ({safe_code})')
     total = int(body['totalCount'])
     fields = body.get('field') or []
     if isinstance(fields, dict):
@@ -121,7 +135,7 @@ def main():
     if len(out) < max(50000, len(baseline)*.90):
         raise RuntimeError('전국 영업중 사무소 수가 안전 기준 미달')
     if set(out['지역코드'].str[:2]) != set(REGIONS):
-        raise RuntimeError('16개 광역 지자체 영업중 데이터 확인 실패')
+        raise RuntimeError('16개 유효 API 지역코드 영업중 데이터 확인 실패')
     out = enrich(out,baseline)
     validate_snapshot(baseline,out)
     if OUTPUT.exists():
@@ -131,7 +145,7 @@ def main():
         'url':URL,'retrieved_at':datetime.now(timezone.utc).isoformat(),
         'raw_rows':len(out),'api_total_count':len(rows),'region_counts':counts,
         'latest_registration_date':latest_date(out,'개설등록일자'),
-        'latest_source_date':latest_date(out,'데이터기준일자'),'coverage':'16개 광역 지자체 영업중'}
+        'latest_source_date':latest_date(out,'데이터기준일자'),'coverage':'16개 유효 API 지역코드 영업중'}
     if not meta['latest_registration_date'] or not meta['latest_source_date']:
         raise RuntimeError('등록일 또는 기준일 확인 실패')
     tmp = OUTPUT.with_suffix('.tmp')

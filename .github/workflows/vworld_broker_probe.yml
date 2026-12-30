@@ -39,7 +39,7 @@ jobs:
               with urllib.request.urlopen(url, timeout=30) as resp:
                   print('HTTP status:',resp.status)
                   payload=json.load(resp)
-              data=payload.get('EBOffices',{})
+              data=next((payload[n] for n in ('EDOffices','EBOffices','response') if isinstance(payload.get(n),dict)),{})
               total=int(data.get('totalCount',0))
               print('totalCount:',total,'field count:',len(data.get('field') or []))
               if total<=0: raise SystemExit('No office data returned')

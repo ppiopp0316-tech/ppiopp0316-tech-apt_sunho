@@ -11,9 +11,18 @@ SAMPLE = {'jurirno':'41111-2026-00001','bsnmCmpnm':'예시공인중개사','regi
     'lastUpdtDt':'2026-12-22','ldCode':'41111','brkrNm':'예시'}
 class BrokerTests(unittest.TestCase):
     def test_parse(self):
-        self.assertEqual(v.parse_page({'EBOffices':{'totalCount':'29628','field':[SAMPLE],'resultCode':''}}),(29628,[SAMPLE]))
+        for name in ('EDOffices','EBOffices'):
+            self.assertEqual(v.parse_page({name:{'totalCount':'29617','field':[SAMPLE],'resultCode':''}}),(29617,[SAMPLE]))
+        self.assertEqual(v.parse_page({'response':{'totalCount':'0','resultCode':''}}),(0,[]))
+        with self.assertRaisesRegex(RuntimeError,'INCORRECT_KEY'):
+            v.parse_page({'response':{'status':'ERROR','error':{'code':'INCORRECT_KEY'}}})
         with self.assertRaises(RuntimeError):
             v.parse_page({'error':'unauthorized'})
+    def test_live_region_partition(self):
+        self.assertEqual(len(v.REGIONS),16)
+        self.assertIn('12',v.REGIONS)
+        self.assertNotIn('29',v.REGIONS)
+        self.assertNotIn('46',v.REGIONS)
     def test_normalize(self):
         other = dict(SAMPLE,sttusSeCodeNm='폐업')
         out = v.normalize([SAMPLE,other])
